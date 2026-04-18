@@ -1,0 +1,83 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+
+interface MobileMenuProps {
+  isLoggedIn: boolean;
+  showDashboard: boolean;
+  showAdmin: boolean;
+}
+
+export default function MobileMenu({ isLoggedIn, showDashboard, showAdmin }: MobileMenuProps) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div className="md:hidden">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex h-10 w-10 cursor-pointer items-center justify-center text-charcoal"
+        aria-label={isOpen ? "Close menu" : "Open menu"}
+      >
+        {isOpen ? (
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <line x1="4" y1="4" x2="16" y2="16" />
+            <line x1="16" y1="4" x2="4" y2="16" />
+          </svg>
+        ) : (
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <line x1="3" y1="6" x2="17" y2="6" />
+            <line x1="3" y1="10" x2="17" y2="10" />
+            <line x1="3" y1="14" x2="17" y2="14" />
+          </svg>
+        )}
+      </button>
+
+      {isOpen && (
+        <div className="absolute left-0 right-0 top-16 z-50 border-b border-charcoal/10 bg-alabaster px-6 py-6">
+          <nav className="flex flex-col gap-4">
+            <Link
+              href="/topics"
+              onClick={() => setIsOpen(false)}
+              className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
+            >
+              Topics
+            </Link>
+            <Link
+              href="/topics/propose"
+              onClick={() => setIsOpen(false)}
+              className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
+            >
+              Propose a Topic
+            </Link>
+            {showDashboard && (
+              <Link
+                href="/sutradhar/dashboard"
+                onClick={() => setIsOpen(false)}
+                className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
+              >
+                Dashboard
+              </Link>
+            )}
+            {showAdmin && (
+              <Link
+                href="/admin"
+                onClick={() => setIsOpen(false)}
+                className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
+              >
+                Admin
+              </Link>
+            )}
+            <Link
+              href={isLoggedIn ? "/profile" : "/login"}
+              onClick={() => setIsOpen(false)}
+              className="text-sm text-teal transition-colors duration-300 hover:text-charcoal"
+            >
+              {isLoggedIn ? "Profile" : "Sign In"}
+            </Link>
+          </nav>
+        </div>
+      )}
+    </div>
+  );
+}

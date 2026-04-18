@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { isSutradhar } from "@/lib/types/roles";
 import type { GlobalRole } from "@/lib/types/roles";
+import MobileMenu from "./mobile-menu";
 
 export default async function Navbar() {
   let user = null;
@@ -75,13 +76,19 @@ export default async function Navbar() {
             </Link>
           ) : (
             <Link
-              href="/auth/sign-in"
+              href="/login"
               className="text-sm text-teal transition-colors duration-300 hover:text-charcoal"
             >
               Sign In
             </Link>
           )}
         </nav>
+
+        <MobileMenu
+          isLoggedIn={!!user}
+          showDashboard={showDashboard}
+          showAdmin={showAdmin}
+        />
       </div>
     </header>
   );
