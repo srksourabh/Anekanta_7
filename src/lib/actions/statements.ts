@@ -1,0 +1,397 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { canEditStatement } from "@/lib/types/roles";
+import type { TopicStatus, StatementStatus } from "@/lib/types/roles";
+
+// ---------------------------------------------------------------------------
+// Shared return shapes
+// ---------------------------------------------------------------------------
+
+export interface Statement {
+  id: string;
+  topic_id: string;
+  author_id: string;
+  lens_type_id: number;
+  short_text: string;
+  source_language: string;
+  translated_text: string | null;
+  is_auto_translated: boolean;
+  is_featured: boolean;
+  status: StatementStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+// ---------------------------------------------------------------------------
+// submitStatement
+// ---------------------------------------------------------------------------
+
+export async function submitStatement(formData: FormData): Promise<{
+  data: { id: string } | null;
+  error: string | null;
+}> {
+  const supabase = await createClient();
+
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return { data: null, error: "You must be signed in to contribute." };
+  }
+
+  const topic_id = (formData.get("topic_id") as string | null)?.trim() ?? "";
+  const lens_type_id = Number(formData.get("lens_type_id"));
+  const short_text = (formData.get("short_text") as string | null)?.trim() ?? "";
+  const source_language = (formData.get("source_language") as string | null)?.trim() ?? "en";
+
+  if (!topic_id || !lens_type_id || !short_text) {
+    return { data: null, error: "Topic, lens, and statement text are required." };
+  }
+
+  if (short_text.length > 500) {
+    return { data: null, error: "Statement must be 500 characters or fewer." };
+  }
+
+  if (!["en", "bn"].includes(source_language)) {
+    return { data: null, error: "Language must be 'en' or 'bn'." };
+  }
+
+  // Verify topic is active
+  const { data: topicRow, error: topicError } = await supabase
+    .from("topics")
+    .select("id, status")
+    .eq("id", topic_id)
+    .single();
+
+  if (topicError || !topicRow) {
+    return { data: null, error: "Topic not found." };
+  }
+
+  if (topicRow.status !== "active") {
+    return { data: null, error: "Contributions are only accepted for active topics." };
+  }
+
+  // Check user does not already have a statement for this topic + lens
+  const { data: existing } = await supabase
+    .from("statements")
+    .select("id")
+    .eq("topic_id", topic_id)
+    .eq("author_id", userData.user.id)
+    .eq("lens_type_id", lens_type_id)
+    .maybeSingle();
+
+  if (existing) {
+    return { data: null, error: "You have already submitted a statement for this lens." };
+  }
+
+  // Insert statement
+  const { data: newStatement, error: insertError } = await supabase
+    .from("statements")
+    .insert({
+      topic_id,
+      author_id: userData.user.id,
+      lens_type_id,
+      short_text,
+      source_language,
+      status: "visible",
+      is_featured: false,
+      is_auto_translated: false,
+    })
+    .select("id")
+    .single();
+
+  if (insertError || !newStatement) {
+    return { data: null, error: insertError?.message ?? "Failed to save statement." };
+  }
+
+  // Record initial version in statement_versions
+  await supabase.from("statement_versions").insert({
+    statement_id: newStatement.id,
+    short_text,
+    edited_by: userData.user.id,
+    edit_reason: "initial submission",
+  });
+
+  return { data: { id: newStatement.id as string }, error: null };
+}
+
+// ---------------------------------------------------------------------------
+// editStatement
+// ---------------------------------------------------------------------------
+
+export async function editStatement(formData: FormData): Promise<{
+  data: { id: string } | null;
+  error: string | null;
+}> {
+  const supabase = await createClient();
+
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return { data: null, error: "You must be signed in to edit a statement." };
+  }
+
+  const statement_id = (formData.get("statement_id") as string | null)?.trim() ?? "";
+  const short_text = (formData.get("short_text") as string | null)?.trim() ?? "";
+
+  if (!statement_id || !short_text) {
+    return { data: null, error: "Statement ID and text are required." };
+  }
+
+  if (short_text.length > 500) {
+    return { data: null, error: "Statement must be 500 characters or fewer." };
+  }
+
+  // Fetch the statement to verify ownership and get topic status
+  const { data: stmt, error: stmtError } = await supabase
+    .from("statements")
+    .select("id, author_id, short_text, topic_id")
+    .eq("id", statement_id)
+    .single();
+
+  if (stmtError || !stmt) {
+    return { data: null, error: "Statement not found." };
+  }
+
+  if (stmt.author_id !== userData.user.id) {
+    return { data: null, error: "You can only edit your own statements." };
+  }
+
+  // Check topic is still active
+  const { data: topicRow } = await supabase
+    .from("topics")
+    .select("status")
+    .eq("id", stmt.topic_id)
+    .single();
+
+  if (!topicRow || !canEditStatement(topicRow.status as TopicStatus)) {
+    return { data: null, error: "Statements can only be edited while the topic is active." };
+  }
+
+  // Save previous version before updating
+  await supabase.from("statement_versions").insert({
+    statement_id: stmt.id,
+    short_text: stmt.short_text,
+    edited_by: userData.user.id,
+    edit_reason: "user edit",
+  });
+
+  // Update the statement
+  const { data: updated, error: updateError } = await supabase
+    .from("statements")
+    .update({ short_text, translated_text: null, is_auto_translated: false })
+    .eq("id", statement_id)
+    .select("id")
+    .single();
+
+  if (updateError || !updated) {
+    return { data: null, error: updateError?.message ?? "Failed to update statement." };
+  }
+
+  return { data: { id: updated.id as string }, error: null };
+}
+
+// ---------------------------------------------------------------------------
+// getUserStatement
+// ---------------------------------------------------------------------------
+
+export async function getUserStatement(topicId: string): Promise<{
+  data: Statement | null;
+  error: string | null;
+}> {
+  const supabase = await createClient();
+
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return { data: null, error: "You must be signed in." };
+  }
+
+  const { data, error } = await supabase
+    .from("statements")
+    .select("*")
+    .eq("topic_id", topicId)
+    .eq("author_id", userData.user.id)
+    .maybeSingle();
+
+  if (error) {
+    return { data: null, error: error.message };
+  }
+
+  return { data: data as Statement | null, error: null };
+}
+
+// ---------------------------------------------------------------------------
+// toggleFeatured  (Sutradhar only, on their own topic)
+// ---------------------------------------------------------------------------
+
+export async function toggleFeatured(statementId: string): Promise<{
+  data: { is_featured: boolean } | null;
+  error: string | null;
+}> {
+  const supabase = await createClient();
+
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return { data: null, error: "Authentication required." };
+  }
+
+  // Fetch statement to get its topic
+  const { data: stmt, error: stmtError } = await supabase
+    .from("statements")
+    .select("id, topic_id, is_featured")
+    .eq("id", statementId)
+    .single();
+
+  if (stmtError || !stmt) {
+    return { data: null, error: "Statement not found." };
+  }
+
+  // Verify caller is the Sutradhar of that topic
+  const { data: topicRow } = await supabase
+    .from("topics")
+    .select("sutradhar_id")
+    .eq("id", stmt.topic_id)
+    .single();
+
+  if (!topicRow || topicRow.sutradhar_id !== userData.user.id) {
+    return { data: null, error: "Only the Sutradhar of this topic can feature statements." };
+  }
+
+  const newFeatured = !stmt.is_featured;
+
+  const { error: updateError } = await supabase
+    .from("statements")
+    .update({ is_featured: newFeatured })
+    .eq("id", statementId);
+
+  if (updateError) {
+    return { data: null, error: updateError.message };
+  }
+
+  // Log moderation event
+  await supabase.from("moderation_events").insert({
+    topic_id: stmt.topic_id,
+    acted_by: userData.user.id,
+    target_statement_id: statementId,
+    action: newFeatured ? "feature" : "unfeature",
+  });
+
+  return { data: { is_featured: newFeatured }, error: null };
+}
+
+// ---------------------------------------------------------------------------
+// moveStatement  (Sutradhar only)
+// ---------------------------------------------------------------------------
+
+export async function moveStatement(
+  statementId: string,
+  newLensId: number
+): Promise<{ data: { id: string } | null; error: string | null }> {
+  const supabase = await createClient();
+
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return { data: null, error: "Authentication required." };
+  }
+
+  const { data: stmt, error: stmtError } = await supabase
+    .from("statements")
+    .select("id, topic_id, lens_type_id")
+    .eq("id", statementId)
+    .single();
+
+  if (stmtError || !stmt) {
+    return { data: null, error: "Statement not found." };
+  }
+
+  // Verify caller is the Sutradhar
+  const { data: topicRow } = await supabase
+    .from("topics")
+    .select("sutradhar_id")
+    .eq("id", stmt.topic_id)
+    .single();
+
+  if (!topicRow || topicRow.sutradhar_id !== userData.user.id) {
+    return { data: null, error: "Only the Sutradhar of this topic can move statements." };
+  }
+
+  const { data: updated, error: updateError } = await supabase
+    .from("statements")
+    .update({ lens_type_id: newLensId })
+    .eq("id", statementId)
+    .select("id")
+    .single();
+
+  if (updateError || !updated) {
+    return { data: null, error: updateError?.message ?? "Failed to move statement." };
+  }
+
+  await supabase.from("moderation_events").insert({
+    topic_id: stmt.topic_id,
+    acted_by: userData.user.id,
+    target_statement_id: statementId,
+    action: "move_lens",
+    notes: `Moved from lens ${stmt.lens_type_id} to lens ${newLensId}`,
+  });
+
+  return { data: { id: updated.id as string }, error: null };
+}
+
+// ---------------------------------------------------------------------------
+// setStatementVisibility  (Sutradhar moderation)
+// ---------------------------------------------------------------------------
+
+export async function setStatementVisibility(
+  statementId: string,
+  visible: boolean,
+  reason: string
+): Promise<{ data: { id: string } | null; error: string | null }> {
+  const supabase = await createClient();
+
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return { data: null, error: "Authentication required." };
+  }
+
+  const { data: stmt, error: stmtError } = await supabase
+    .from("statements")
+    .select("id, topic_id")
+    .eq("id", statementId)
+    .single();
+
+  if (stmtError || !stmt) {
+    return { data: null, error: "Statement not found." };
+  }
+
+  // Verify caller is the Sutradhar
+  const { data: topicRow } = await supabase
+    .from("topics")
+    .select("sutradhar_id")
+    .eq("id", stmt.topic_id)
+    .single();
+
+  if (!topicRow || topicRow.sutradhar_id !== userData.user.id) {
+    return { data: null, error: "Only the Sutradhar of this topic can hide or show statements." };
+  }
+
+  const newStatus: StatementStatus = visible ? "visible" : "hidden";
+
+  const { data: updated, error: updateError } = await supabase
+    .from("statements")
+    .update({ status: newStatus })
+    .eq("id", statementId)
+    .select("id")
+    .single();
+
+  if (updateError || !updated) {
+    return { data: null, error: updateError?.message ?? "Failed to update visibility." };
+  }
+
+  await supabase.from("moderation_events").insert({
+    topic_id: stmt.topic_id,
+    acted_by: userData.user.id,
+    target_statement_id: statementId,
+    action: visible ? "unhide" : "hide",
+    notes: reason,
+  });
+
+  return { data: { id: updated.id as string }, error: null };
+}
