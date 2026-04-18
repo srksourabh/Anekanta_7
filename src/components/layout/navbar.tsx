@@ -6,6 +6,7 @@ import type { GlobalRole } from "@/lib/types/roles";
 export default async function Navbar() {
   let user = null;
   let showDashboard = false;
+  let showAdmin = false;
 
   try {
     const supabase = await createClient();
@@ -20,6 +21,7 @@ export default async function Navbar() {
         .single();
 
       showDashboard = !!profile && isSutradhar(profile.global_role as GlobalRole);
+      showAdmin = !!profile && (profile.global_role as GlobalRole) === "admin";
     }
   } catch {
     // Supabase unavailable — render as logged out
@@ -54,6 +56,14 @@ export default async function Navbar() {
               className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
             >
               Dashboard
+            </Link>
+          )}
+          {showAdmin && (
+            <Link
+              href="/admin"
+              className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
+            >
+              Admin
             </Link>
           )}
           {user ? (
