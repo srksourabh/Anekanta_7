@@ -1,12 +1,26 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { isSutradhar } from "@/lib/types/roles";
+import type { GlobalRole } from "@/lib/types/roles";
 
 export default async function Navbar() {
   let user = null;
+  let showDashboard = false;
+
   try {
     const supabase = await createClient();
     const { data } = await supabase.auth.getUser();
     user = data.user;
+
+    if (user) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("global_role")
+        .eq("id", user.id)
+        .single();
+
+      showDashboard = !!profile && isSutradhar(profile.global_role as GlobalRole);
+    }
   } catch {
     // Supabase unavailable — render as logged out
   }
@@ -34,6 +48,14 @@ export default async function Navbar() {
           >
             Propose a Topic
           </Link>
+          {showDashboard && (
+            <Link
+              href="/sutradhar/dashboard"
+              className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
+            >
+              Dashboard
+            </Link>
+          )}
           {user ? (
             <Link
               href="/profile"
