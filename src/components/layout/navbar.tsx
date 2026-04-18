@@ -1,0 +1,56 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+
+export default async function Navbar() {
+  let user = null;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch {
+    // Supabase unavailable — render as logged out
+  }
+
+  return (
+    <header className="h-16 border-b border-charcoal/10">
+      <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between px-6 md:px-8 lg:px-16">
+        <Link
+          href="/"
+          className="font-serif text-xl font-semibold text-charcoal"
+        >
+          Anekanta
+        </Link>
+
+        <nav className="hidden items-center gap-8 md:flex">
+          <Link
+            href="/topics"
+            className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
+          >
+            Topics
+          </Link>
+          <Link
+            href="/topics/propose"
+            className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
+          >
+            Propose a Topic
+          </Link>
+          {user ? (
+            <Link
+              href="/profile"
+              className="text-sm text-teal transition-colors duration-300 hover:text-charcoal"
+            >
+              Profile
+            </Link>
+          ) : (
+            <Link
+              href="/auth/sign-in"
+              className="text-sm text-teal transition-colors duration-300 hover:text-charcoal"
+            >
+              Sign In
+            </Link>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}

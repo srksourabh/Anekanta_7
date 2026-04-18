@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(python3 \"C:/Users/soura/.claude/skills/ui-ux-pro-max/scripts/search.py\" \"editorial knowledge platform intellectual archive bilingual minimal\" --design-system -p \"Anekanta\")",
+      "Bash(python \"C:/Users/soura/.claude/skills/ui-ux-pro-max/scripts/search.py\" \"editorial knowledge platform intellectual archive bilingual minimal\" --design-system -p \"Anekanta\")",
+      "Bash(python3 \"C:/Users/soura/.claude/skills/ui-ux-pro-max/scripts/search.py\" \"editorial serif elegant intellectual\" --domain typography -n 5)",
+      "Bash(python \"C:/Users/soura/.claude/skills/ui-ux-pro-max/scripts/search.py\" \"editorial serif elegant intellectual\" --domain typography -n 5)",
+      "Bash(python3 \"C:/Users/soura/.claude/skills/ui-ux-pro-max/scripts/search.py\" \"accessibility animation loading\" --domain ux -n 5)",
+      "Bash(python \"C:/Users/soura/.claude/skills/ui-ux-pro-max/scripts/search.py\" \"accessibility animation loading\" --domain ux -n 5)"
+    ]
+  }
+}

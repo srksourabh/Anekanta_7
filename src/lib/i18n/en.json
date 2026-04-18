@@ -1,0 +1,35 @@
+{
+  "nav": {
+    "topics": "Topics",
+    "propose": "Propose a Topic",
+    "profile": "Profile",
+    "signIn": "Sign In",
+    "becomeSutradhar": "Become a Sutradhar"
+  },
+  "home": {
+    "heroTitle": "Every meaningful issue has multiple valid perspectives",
+    "heroSubtitle": "Anekanta is a structured dialogue platform where topics are explored through seven lenses — not flattened into two sides.",
+    "exploreTopics": "Explore Topics",
+    "proposeATopic": "Propose a Topic",
+    "applyAsSutradhar": "Apply as Sutradhar",
+    "howItWorks": "How It Works",
+    "activeTopics": "Active Topics",
+    "archive": "Archive"
+  },
+  "topic": {
+    "active": "Active",
+    "archived": "Archived",
+    "timeRemaining": "Time remaining",
+    "contributors": "Contributors",
+    "comprehensiveDocument": "Comprehensive document available",
+    "sutradharNote": "Sutradhar's Note",
+    "synthesis": "Synthesis"
+  },
+  "auth": {
+    "signIn": "Sign In",
+    "signUp": "Create Account",
+    "googleSignIn": "Continue with Google",
+    "noAccount": "No account?",
+    "hasAccount": "Already have an account?"
+  }
+}
