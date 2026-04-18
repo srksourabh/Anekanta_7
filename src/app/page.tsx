@@ -3,13 +3,19 @@ import { getActiveTopics, getArchivedTopics } from "@/lib/actions/topics";
 import { TopicCard } from "@/components/topic/topic-card";
 
 export default async function HomePage() {
-  const [activeResult, archivedResult] = await Promise.all([
-    getActiveTopics(),
-    getArchivedTopics(),
-  ]);
+  let activeTopics: Awaited<ReturnType<typeof getActiveTopics>>["data"] = [];
+  let archivedTopics: Awaited<ReturnType<typeof getArchivedTopics>>["data"] = [];
 
-  const activeTopics = activeResult.data || [];
-  const archivedTopics = archivedResult.data || [];
+  try {
+    const [activeResult, archivedResult] = await Promise.all([
+      getActiveTopics(),
+      getArchivedTopics(),
+    ]);
+    activeTopics = activeResult.data || [];
+    archivedTopics = archivedResult.data || [];
+  } catch {
+    // Supabase unavailable — show page without topics
+  }
 
   return (
     <div className="mx-auto max-w-[1280px] px-6 md:px-8 lg:px-16">
