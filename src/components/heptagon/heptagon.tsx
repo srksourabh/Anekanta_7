@@ -166,9 +166,9 @@ export function Heptagon({
             ? Math.min(strokeOpacity + 0.2, 1)
             : strokeOpacity;
 
-        // Slice fill for active selection
-        const sliceFill = isActive ? COLOR_TEAL_LIGHT : "transparent";
-        const sliceFillOpacity = isActive ? 0.6 : 0;
+        // Slice fill for active selection — strong contrast when clicked
+        const sliceFill = isActive ? COLOR_TEAL : isHovered ? COLOR_TEAL_LIGHT : "transparent";
+        const sliceFillOpacity = isActive ? 0.25 : isHovered ? 0.4 : 0;
 
         // Text anchor based on which quadrant the label falls in
         const labelIsRight = labelPos.x > center.x + 10;
@@ -209,10 +209,10 @@ export function Heptagon({
             {/* Edge line */}
             <path
               d={buildEdgePath(p1, p2)}
-              stroke={strokeColor}
-              strokeOpacity={strokeOpacityFinal}
-              strokeWidth={STROKE_WIDTH}
-              strokeDasharray={strokeDash}
+              stroke={isActive ? COLOR_TEAL : strokeColor}
+              strokeOpacity={isActive ? 1 : strokeOpacityFinal}
+              strokeWidth={isActive ? 3.5 : STROKE_WIDTH}
+              strokeDasharray={isActive ? "none" : strokeDash}
               strokeLinecap="square"
               fill="none"
               style={{
@@ -242,8 +242,9 @@ export function Heptagon({
               dominantBaseline="middle"
               fontSize={size < 300 ? 9 : 11}
               fontFamily="Inter, system-ui, sans-serif"
-              fill={COLOR_CHARCOAL}
-              fillOpacity={showPopulated ? 0.8 : 0.4}
+              fill={isActive ? COLOR_TEAL : COLOR_CHARCOAL}
+              fillOpacity={isActive ? 1 : showPopulated ? 0.8 : 0.4}
+              fontWeight={isActive ? 600 : 400}
               style={{
                 pointerEvents: "none",
                 userSelect: "none",
