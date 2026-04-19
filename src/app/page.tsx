@@ -2,7 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { getActiveTopics, getArchivedTopics } from "@/lib/actions/topics";
 import { TopicCard } from "@/components/topic/topic-card";
-import { HowItWorks } from "@/components/home/how-it-works";
 
 export default async function HomePage() {
   let activeTopics: Awaited<ReturnType<typeof getActiveTopics>>["data"] = [];
@@ -63,9 +62,6 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
-
-      {/* How It Works */}
-      <HowItWorks />
 
       {/* Active Topics */}
       {activeTopics.length > 0 && (

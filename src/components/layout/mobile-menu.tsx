@@ -38,6 +38,13 @@ export default function MobileMenu({ isLoggedIn, showDashboard, showAdmin }: Mob
         <div className="absolute left-0 right-0 top-16 z-50 border-b border-charcoal/10 bg-alabaster px-6 py-6">
           <nav className="flex flex-col gap-4">
             <Link
+              href="/how-it-works"
+              onClick={() => setIsOpen(false)}
+              className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
+            >
+              How It Works
+            </Link>
+            <Link
               href="/topics"
               onClick={() => setIsOpen(false)}
               className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"

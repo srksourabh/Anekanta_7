@@ -45,6 +45,12 @@ export default async function Navbar() {
 
         <nav className="hidden items-center gap-8 md:flex">
           <Link
+            href="/how-it-works"
+            className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
+          >
+            How It Works
+          </Link>
+          <Link
             href="/topics"
             className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
           >
