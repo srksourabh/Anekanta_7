@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { signInWithEmail, signInWithGoogle } from "@/lib/actions/auth";
+import { signInWithEmail } from "@/lib/actions/auth";
+import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
@@ -21,9 +22,15 @@ export default function LoginPage() {
 
   async function handleGoogle() {
     setError(null);
-    const result = await signInWithGoogle();
-    if (result?.error) {
-      setError(result.error);
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/callback`,
+      },
+    });
+    if (error) {
+      setError(error.message);
     }
   }
 
