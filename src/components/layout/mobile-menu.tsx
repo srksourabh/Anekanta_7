@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePreferences } from "@/components/providers/preferences-provider";
+import { t } from "@/lib/i18n";
 import { HeaderControls } from "./header-controls";
 
 interface MobileMenuProps {
@@ -12,6 +14,7 @@ interface MobileMenuProps {
 
 export default function MobileMenu({ isLoggedIn, showDashboard, showAdmin }: MobileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const { locale } = usePreferences();
 
   return (
     <div className="md:hidden">
@@ -42,21 +45,21 @@ export default function MobileMenu({ isLoggedIn, showDashboard, showAdmin }: Mob
               onClick={() => setIsOpen(false)}
               className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
             >
-              How It Works
+              {t(locale, "howItWorks.title")}
             </Link>
             <Link
               href="/topics"
               onClick={() => setIsOpen(false)}
               className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
             >
-              Topics
+              {t(locale, "nav.topics")}
             </Link>
             <Link
               href="/topics/propose"
               onClick={() => setIsOpen(false)}
               className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
             >
-              Propose a Topic
+              {t(locale, "nav.propose")}
             </Link>
             {showDashboard && (
               <Link
@@ -64,7 +67,7 @@ export default function MobileMenu({ isLoggedIn, showDashboard, showAdmin }: Mob
                 onClick={() => setIsOpen(false)}
                 className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
               >
-                Dashboard
+                {t(locale, "nav.dashboard")}
               </Link>
             )}
             {showAdmin && (
@@ -73,7 +76,7 @@ export default function MobileMenu({ isLoggedIn, showDashboard, showAdmin }: Mob
                 onClick={() => setIsOpen(false)}
                 className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
               >
-                Admin
+                {t(locale, "nav.admin")}
               </Link>
             )}
             <Link
@@ -81,7 +84,7 @@ export default function MobileMenu({ isLoggedIn, showDashboard, showAdmin }: Mob
               onClick={() => setIsOpen(false)}
               className="text-sm text-teal transition-colors duration-300 hover:text-charcoal"
             >
-              {isLoggedIn ? "Profile" : "Sign In"}
+              {isLoggedIn ? t(locale, "nav.profile") : t(locale, "nav.signIn")}
             </Link>
             <div className="border-t border-charcoal/10 pt-4 mt-2">
               <HeaderControls />

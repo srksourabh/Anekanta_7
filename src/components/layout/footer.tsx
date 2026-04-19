@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { usePreferences } from "@/components/providers/preferences-provider";
+import { t } from "@/lib/i18n";
 
 export default function Footer() {
+  const { locale } = usePreferences();
+
   return (
     <footer className="border-t border-charcoal/10 bg-charcoal text-alabaster">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-6 py-16 md:flex-row md:items-start md:justify-between md:px-8 lg:px-16">
@@ -19,7 +23,9 @@ export default function Footer() {
             <p className="font-serif text-xl font-semibold">Anekanta</p>
           </div>
           <p className="mt-2 text-sm text-alabaster/60">
-            Structured dialogue across seven viewpoints
+            {locale === "bn"
+              ? "সাতটি দৃষ্টিভঙ্গি জুড়ে কাঠামোবদ্ধ সংলাপ"
+              : "Structured dialogue across seven viewpoints"}
           </p>
         </div>
 
@@ -28,19 +34,19 @@ export default function Footer() {
             href="/topics"
             className="text-sm text-alabaster/60 transition-colors duration-300 hover:text-alabaster"
           >
-            Explore Topics
+            {t(locale, "home.exploreTopics")}
           </Link>
           <Link
             href="/topics/propose"
             className="text-sm text-alabaster/60 transition-colors duration-300 hover:text-alabaster"
           >
-            Propose a Topic
+            {t(locale, "home.proposeATopic")}
           </Link>
           <Link
-            href="/sutradhar"
+            href="/profile/apply-sutradhar"
             className="text-sm text-alabaster/60 transition-colors duration-300 hover:text-alabaster"
           >
-            Become a Sutradhar
+            {t(locale, "nav.becomeSutradhar")}
           </Link>
         </nav>
       </div>

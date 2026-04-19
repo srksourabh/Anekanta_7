@@ -4,6 +4,7 @@ import { isSutradhar, canAccessAdminPanel } from "@/lib/types/roles";
 import type { GlobalRole } from "@/lib/types/roles";
 import { Logo } from "@/components/ui/logo";
 import { HeaderControls } from "./header-controls";
+import { NavLinks, AuthLink } from "./nav-links";
 import MobileMenu from "./mobile-menu";
 
 export default async function Navbar() {
@@ -44,56 +45,14 @@ export default async function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-8 md:flex">
-          <Link
-            href="/how-it-works"
-            className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
-          >
-            How It Works
-          </Link>
-          <Link
-            href="/topics"
-            className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
-          >
-            Topics
-          </Link>
-          <Link
-            href="/topics/propose"
-            className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
-          >
-            Propose a Topic
-          </Link>
-          {showDashboard && (
-            <Link
-              href="/sutradhar/dashboard"
-              className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
-            >
-              Dashboard
-            </Link>
-          )}
-          {showAdmin && (
-            <Link
-              href="/admin"
-              className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
-            >
-              Admin
-            </Link>
-          )}
+          <NavLinks
+            showDashboard={showDashboard}
+            showAdmin={showAdmin}
+            isLoggedIn={isLoggedIn}
+            userName={userName}
+          />
           <HeaderControls />
-          {isLoggedIn ? (
-            <Link
-              href="/profile"
-              className="text-sm text-teal transition-colors duration-300 hover:text-charcoal"
-            >
-              {userName ?? "Profile"}
-            </Link>
-          ) : (
-            <Link
-              href="/login"
-              className="text-sm text-teal transition-colors duration-300 hover:text-charcoal"
-            >
-              Sign In
-            </Link>
-          )}
+          <AuthLink isLoggedIn={isLoggedIn} userName={userName} />
         </nav>
 
         <MobileMenu
