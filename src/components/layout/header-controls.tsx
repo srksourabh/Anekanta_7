@@ -45,8 +45,12 @@ export function HeaderControls() {
     <div className="flex items-center gap-1">
       {/* Language toggle */}
       <button
-        onClick={() => setLocale(locale === "en" ? "bn" : "en")}
-        className="flex items-center gap-0 border border-charcoal/20 dark:border-alabaster/20 text-[11px] font-medium tracking-wide transition-colors duration-200"
+        type="button"
+        onClick={() => {
+          const next = locale === "en" ? "bn" : "en";
+          setLocale(next);
+        }}
+        className="flex items-center gap-0 border border-charcoal/20 dark:border-alabaster/20 text-[11px] font-medium tracking-wide transition-colors duration-200 cursor-pointer"
         aria-label={`Switch to ${locale === "en" ? "Bengali" : "English"}`}
         title={`Switch to ${locale === "en" ? "Bengali" : "English"}`}
       >
@@ -72,8 +76,9 @@ export function HeaderControls() {
 
       {/* Theme cycle */}
       <button
+        type="button"
         onClick={cycleTheme}
-        className="flex items-center gap-1 border border-charcoal/20 dark:border-alabaster/20 px-2 py-1 text-[11px] text-warm-grey dark:text-alabaster/60 transition-colors duration-200 hover:text-charcoal dark:hover:text-alabaster"
+        className="flex items-center gap-1 border border-charcoal/20 dark:border-alabaster/20 px-2 py-1 text-[11px] text-warm-grey dark:text-alabaster/60 transition-colors duration-200 hover:text-charcoal dark:hover:text-alabaster cursor-pointer"
         aria-label={`Theme: ${themeLabel}. Click to cycle.`}
         title={`Theme: ${themeLabel}`}
       >
