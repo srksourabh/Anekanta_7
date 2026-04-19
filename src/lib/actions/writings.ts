@@ -72,7 +72,7 @@ export async function createWriting(formData: FormData): Promise<{
   }
 
   const { data: newWriting, error: insertError } = await supabase
-    .from("writings")
+    .from("drashta_writings")
     .insert({
       topic_id,
       author_id: userData.user.id,
@@ -120,7 +120,7 @@ export async function updateWriting(formData: FormData): Promise<{
 
   // Verify ownership
   const { data: existing, error: fetchError } = await supabase
-    .from("writings")
+    .from("drashta_writings")
     .select("id, author_id, topic_id")
     .eq("id", writing_id)
     .single();
@@ -145,7 +145,7 @@ export async function updateWriting(formData: FormData): Promise<{
   }
 
   const { data: updated, error: updateError } = await supabase
-    .from("writings")
+    .from("drashta_writings")
     .update({ title, body_text, allow_publish, allow_translate })
     .eq("id", writing_id)
     .select("id")
@@ -174,7 +174,7 @@ export async function getUserWritings(topicId: string): Promise<{
   }
 
   const { data, error } = await supabase
-    .from("writings")
+    .from("drashta_writings")
     .select("*")
     .eq("topic_id", topicId)
     .eq("author_id", userData.user.id)
@@ -198,11 +198,11 @@ export async function getTopicWritings(topicId: string): Promise<{
   const supabase = await createClient();
 
   const { data, error } = await supabase
-    .from("writings")
+    .from("drashta_writings")
     .select(
       `
       *,
-      profiles!writings_author_id_fkey (
+      profiles!drashta_writings_author_id_fkey (
         id,
         name,
         profession
@@ -258,7 +258,7 @@ export async function linkStatementToWriting(
         .eq("id", statementId)
         .single(),
       supabase
-        .from("writings")
+        .from("drashta_writings")
         .select("id, author_id")
         .eq("id", writingId)
         .single(),
@@ -277,7 +277,7 @@ export async function linkStatementToWriting(
   }
 
   const { data: link, error: linkError } = await supabase
-    .from("statement_writings")
+    .from("statement_writing_links")
     .insert({ statement_id: statementId, writing_id: writingId })
     .select("id")
     .single();

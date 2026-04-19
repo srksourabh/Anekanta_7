@@ -58,7 +58,7 @@ export default async function RepositoryPage({ params }: PageProps) {
 
   // Fetch published writings for this contributor on this topic
   const { data: writings, error: writingsError } = await supabase
-    .from("writings")
+    .from("drashta_writings")
     .select("id, title, language, content_format, allow_publish, allow_translate, created_at")
     .eq("topic_id", topic.id)
     .eq("author_id", userId)

@@ -224,8 +224,8 @@ export function ModerationLog({ events }: { events: ModerationEvent[] }) {
           <div>
             <span className="font-medium text-charcoal">{event.actor_name ?? "Unknown"}</span>
             <span className="text-warm-grey"> — {event.action}</span>
-            {event.notes && (
-              <span className="text-warm-grey"> · {event.notes}</span>
+            {event.reason && (
+              <span className="text-warm-grey"> · {event.reason}</span>
             )}
           </div>
         </li>

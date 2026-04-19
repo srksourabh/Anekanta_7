@@ -9,10 +9,11 @@ import { createClient } from "@/lib/supabase/server";
 export interface ModerationEvent {
   id: string;
   topic_id: string;
-  acted_by: string;
-  target_statement_id: string | null;
+  performed_by: string;
+  target_type: string;
+  target_id: string;
   action: string;
-  notes: string | null;
+  reason: string | null;
   created_at: string;
   actor_name: string | null;
 }
@@ -22,7 +23,6 @@ export interface StatementVersion {
   statement_id: string;
   short_text: string;
   edited_by: string;
-  edit_reason: string | null;
   created_at: string;
   editor_name: string | null;
 }
@@ -79,7 +79,7 @@ export async function getModerationLog(topicId: string): Promise<{
   }
 
   // Fetch actor names
-  const actorIds = [...new Set((events ?? []).map((e) => e.acted_by as string))];
+  const actorIds = [...new Set((events ?? []).map((e) => e.performed_by as string))];
   const actorMap = new Map<string, string>();
 
   if (actorIds.length > 0) {
@@ -96,12 +96,13 @@ export async function getModerationLog(topicId: string): Promise<{
   const result: ModerationEvent[] = (events ?? []).map((e) => ({
     id: e.id as string,
     topic_id: e.topic_id as string,
-    acted_by: e.acted_by as string,
-    target_statement_id: (e.target_statement_id as string | null) ?? null,
+    performed_by: e.performed_by as string,
+    target_type: e.target_type as string,
+    target_id: e.target_id as string,
     action: e.action as string,
-    notes: (e.notes as string | null) ?? null,
+    reason: (e.reason as string | null) ?? null,
     created_at: e.created_at as string,
-    actor_name: actorMap.get(e.acted_by as string) ?? null,
+    actor_name: actorMap.get(e.performed_by as string) ?? null,
   }));
 
   return { data: result, error: null };
@@ -184,7 +185,6 @@ export async function getStatementVersions(statementId: string): Promise<{
     statement_id: v.statement_id as string,
     short_text: v.short_text as string,
     edited_by: v.edited_by as string,
-    edit_reason: (v.edit_reason as string | null) ?? null,
     created_at: v.created_at as string,
     editor_name: editorMap.get(v.edited_by as string) ?? null,
   }));

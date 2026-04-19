@@ -108,7 +108,6 @@ export async function submitStatement(formData: FormData): Promise<{
     statement_id: newStatement.id,
     short_text,
     edited_by: userData.user.id,
-    edit_reason: "initial submission",
   });
 
   return { data: { id: newStatement.id as string }, error: null };
@@ -171,7 +170,6 @@ export async function editStatement(formData: FormData): Promise<{
     statement_id: stmt.id,
     short_text: stmt.short_text,
     edited_by: userData.user.id,
-    edit_reason: "user edit",
   });
 
   // Update the statement
@@ -269,8 +267,9 @@ export async function toggleFeatured(statementId: string): Promise<{
   // Log moderation event
   await supabase.from("moderation_events").insert({
     topic_id: stmt.topic_id,
-    acted_by: userData.user.id,
-    target_statement_id: statementId,
+    performed_by: userData.user.id,
+    target_type: "statement",
+    target_id: statementId,
     action: newFeatured ? "feature" : "unfeature",
   });
 
@@ -326,10 +325,11 @@ export async function moveStatement(
 
   await supabase.from("moderation_events").insert({
     topic_id: stmt.topic_id,
-    acted_by: userData.user.id,
-    target_statement_id: statementId,
+    performed_by: userData.user.id,
+    target_type: "statement",
+    target_id: statementId,
     action: "move_lens",
-    notes: `Moved from lens ${stmt.lens_type_id} to lens ${newLensId}`,
+    reason: `Moved from lens ${stmt.lens_type_id} to lens ${newLensId}`,
   });
 
   return { data: { id: updated.id as string }, error: null };
@@ -387,10 +387,11 @@ export async function setStatementVisibility(
 
   await supabase.from("moderation_events").insert({
     topic_id: stmt.topic_id,
-    acted_by: userData.user.id,
-    target_statement_id: statementId,
+    performed_by: userData.user.id,
+    target_type: "statement",
+    target_id: statementId,
     action: visible ? "unhide" : "hide",
-    notes: reason,
+    reason,
   });
 
   return { data: { id: updated.id as string }, error: null };

@@ -28,7 +28,7 @@ export async function getTopicSynthesis(topicId: string): Promise<{
   const supabase = await createClient();
 
   const { data, error } = await supabase
-    .from("syntheses")
+    .from("topic_summaries")
     .select("*")
     .eq("topic_id", topicId)
     .maybeSingle();
@@ -37,7 +37,20 @@ export async function getTopicSynthesis(topicId: string): Promise<{
     return { data: null, error: error.message };
   }
 
-  return { data: (data as Synthesis | null), error: null };
+  if (!data) {
+    return { data: null, error: null };
+  }
+
+  // DB stores content as jsonb — extract the text string
+  const contentRaw = data.content;
+  const contentStr = typeof contentRaw === "string"
+    ? contentRaw
+    : JSON.stringify(contentRaw);
+
+  return {
+    data: { ...data, content: contentStr } as Synthesis,
+    error: null,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -90,22 +103,25 @@ export async function saveSynthesis(formData: FormData): Promise<{
 
   // Upsert — one synthesis per topic
   const { data: existing } = await supabase
-    .from("syntheses")
+    .from("topic_summaries")
     .select("id")
     .eq("topic_id", topic_id)
     .maybeSingle();
 
   let resultId: string;
 
+  // DB stores content as jsonb — wrap the plain text string
+  const contentJson = JSON.stringify(content);
+
   if (existing) {
-    const updatePayload: Record<string, unknown> = { content };
+    const updatePayload: Record<string, unknown> = { content: contentJson };
     if (is_published) {
       updatePayload.is_published = true;
       updatePayload.published_at = new Date().toISOString();
     }
 
     const { data: updated, error: updateError } = await supabase
-      .from("syntheses")
+      .from("topic_summaries")
       .update(updatePayload)
       .eq("id", existing.id)
       .select("id")
@@ -119,7 +135,8 @@ export async function saveSynthesis(formData: FormData): Promise<{
   } else {
     const insertPayload: Record<string, unknown> = {
       topic_id,
-      content,
+      content: contentJson,
+      created_by: userData.user.id,
       is_published,
     };
 
@@ -128,7 +145,7 @@ export async function saveSynthesis(formData: FormData): Promise<{
     }
 
     const { data: inserted, error: insertError } = await supabase
-      .from("syntheses")
+      .from("topic_summaries")
       .insert(insertPayload)
       .select("id")
       .single();
@@ -186,7 +203,7 @@ export async function publishSynthesis(topicId: string): Promise<{
   }
 
   const { data: existing, error: fetchError } = await supabase
-    .from("syntheses")
+    .from("topic_summaries")
     .select("id")
     .eq("topic_id", topicId)
     .maybeSingle();
@@ -200,7 +217,7 @@ export async function publishSynthesis(topicId: string): Promise<{
   }
 
   const { data: updated, error: updateError } = await supabase
-    .from("syntheses")
+    .from("topic_summaries")
     .update({ is_published: true, published_at: new Date().toISOString() })
     .eq("id", existing.id)
     .select("id")
