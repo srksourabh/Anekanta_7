@@ -7,6 +7,10 @@ export const metadata: Metadata = {
   title: "Anekanta — Structured Dialogue Platform",
   description:
     "Explore meaningful topics through seven viewpoints. Anekanta is a structured dialogue platform that goes beyond two sides.",
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({

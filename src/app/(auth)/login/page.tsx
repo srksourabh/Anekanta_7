@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { signInWithEmail, signInWithGoogle } from "@/lib/actions/auth";
 
 export default function LoginPage() {
@@ -29,6 +30,9 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#F9F8F6] px-6 py-24">
       <div className="w-full max-w-md">
+        <div className="mb-8 flex justify-center">
+          <Image src="/logo.png" alt="Anekanta" width={64} height={64} className="object-contain" priority />
+        </div>
         <h1
           style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
           className="text-3xl font-semibold text-[#1A1A1A]"

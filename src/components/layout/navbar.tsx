@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { isSutradhar, canAccessAdminPanel } from "@/lib/types/roles";
 import type { GlobalRole } from "@/lib/types/roles";
+import { Logo } from "@/components/ui/logo";
 import MobileMenu from "./mobile-menu";
 
 export default async function Navbar() {
@@ -37,11 +38,8 @@ export default async function Navbar() {
   return (
     <header className="h-16 border-b border-charcoal/10">
       <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between px-6 md:px-8 lg:px-16">
-        <Link
-          href="/"
-          className="font-serif text-xl font-semibold text-charcoal"
-        >
-          Anekanta
+        <Link href="/" className="transition-opacity duration-300 hover:opacity-80">
+          <Logo variant="full" size={30} />
         </Link>
 
         <nav className="hidden items-center gap-8 md:flex">

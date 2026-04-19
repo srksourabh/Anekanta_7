@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { getActiveTopics, getArchivedTopics } from "@/lib/actions/topics";
 import { TopicCard } from "@/components/topic/topic-card";
 
@@ -21,6 +22,16 @@ export default async function HomePage() {
     <div className="mx-auto max-w-[1280px] px-6 md:px-8 lg:px-16">
       {/* Hero */}
       <section className="py-24 lg:py-32">
+        <div className="mb-8">
+          <Image
+            src="/logo.png"
+            alt=""
+            width={80}
+            height={80}
+            className="object-contain opacity-90"
+            priority
+          />
+        </div>
         <h1 className="max-w-4xl font-serif text-4xl font-bold leading-tight tracking-tight md:text-6xl">
           Every meaningful issue has multiple valid perspectives
         </h1>
