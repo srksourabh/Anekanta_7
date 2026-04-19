@@ -1,7 +1,7 @@
 import { getActiveTopics, getArchivedTopics } from "@/lib/actions/topics";
 import { TopicCard } from "@/components/topic/topic-card";
+import { SectionLabel, EmptyMessage } from "@/components/home/section-label";
 
-// All lens IDs for the mini heptagon when we don't have per-lens data
 const EMPTY_LENS_DATA = Array.from({ length: 7 }, (_, i) => ({
   lensId: i + 1,
   contributorCount: 0,
@@ -23,14 +23,13 @@ export default async function TopicsPage() {
 
   return (
     <main className="max-w-[1280px] mx-auto px-6 md:px-12 py-16">
-      {/* Active Topics */}
       <section className="mb-20">
-        <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-8">
-          Active Topics
-        </span>
+        <div className="mb-8">
+          <SectionLabel i18nKey="home.activeTopics" />
+        </div>
 
         {activeTopics.length === 0 ? (
-          <p className="text-warm-grey text-sm">No active topics at this time.</p>
+          <EmptyMessage i18nKey="topic.noActiveTopics" />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12">
             {activeTopics.map((topic) => (
@@ -49,17 +48,15 @@ export default async function TopicsPage() {
         )}
       </section>
 
-      {/* Divider */}
       <hr className="border-t border-charcoal/15 mb-20" />
 
-      {/* Archive */}
       <section>
-        <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-8">
-          Archive
-        </span>
+        <div className="mb-8">
+          <SectionLabel i18nKey="home.archive" />
+        </div>
 
         {archivedTopics.length === 0 ? (
-          <p className="text-warm-grey text-sm">No archived topics yet.</p>
+          <EmptyMessage i18nKey="topic.noArchivedTopics" />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12">
             {archivedTopics.map((topic) => (
