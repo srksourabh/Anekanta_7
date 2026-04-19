@@ -56,10 +56,65 @@
     color: #1A1A1A;
   }
 
+  /* Font size scaling */
+  html.font-lg {
+    font-size: 18px;
+  }
+
+  html.font-xl {
+    font-size: 20px;
+  }
+
+  /* Dark theme */
+  html.dark {
+    background-color: #111110;
+    color: #F9F8F6;
+  }
+
+  html.dark body {
+    background-color: #111110;
+  }
+
+  html.dark ::selection {
+    background-color: #2B6B5E;
+    color: #F9F8F6;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/* Dark theme overrides for Tailwind custom colors */
+.dark .bg-alabaster { background-color: #111110; }
+.dark .bg-charcoal { background-color: #F9F8F6; }
+.dark .text-charcoal { color: #F9F8F6; }
+.dark .text-alabaster { color: #111110; }
+.dark .text-warm-grey { color: #A09A94; }
+.dark .bg-taupe { background-color: #2A2724; }
+.dark .border-charcoal\/10 { border-color: rgba(249, 248, 246, 0.1); }
+.dark .border-charcoal\/15 { border-color: rgba(249, 248, 246, 0.15); }
+.dark .border-charcoal\/20 { border-color: rgba(249, 248, 246, 0.2); }
+.dark .hover\:bg-taupe:hover { background-color: #2A2724; }
+.dark .hover\:text-charcoal:hover { color: #F9F8F6; }
+.dark .hover\:bg-charcoal:hover { background-color: #F9F8F6; }
+.dark .hover\:bg-charcoal:hover .text-alabaster,
+.dark .hover\:bg-charcoal:hover { color: #111110; }
+.dark .bg-teal-light { background-color: #1A3D35; }
+.dark .text-teal { color: #4ECBB3; }
+.dark .hover\:text-teal:hover { color: #4ECBB3; }
+.dark .border-teal { border-color: #4ECBB3; }
+.dark .bg-teal { background-color: #2B6B5E; }
+
+/* Dark footer — already dark, invert to light */
+.dark footer.bg-charcoal {
+  background-color: #1E1D1B;
+}
+
+/* Dark navbar */
+.dark header {
+  background-color: #111110;
 }

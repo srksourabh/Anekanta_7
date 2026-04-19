@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { getActiveTopics, getArchivedTopics } from "@/lib/actions/topics";
 import { TopicCard } from "@/components/topic/topic-card";
+import { HowItWorks } from "@/components/home/how-it-works";
 
 export default async function HomePage() {
   let activeTopics: Awaited<ReturnType<typeof getActiveTopics>>["data"] = [];
@@ -64,27 +65,7 @@ export default async function HomePage() {
       </section>
 
       {/* How It Works */}
-      <section className="border-t border-charcoal/10 py-24">
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
-          How It Works
-        </p>
-        <div className="mt-8 grid gap-12 md:grid-cols-5">
-          {[
-            { step: "One topic", desc: "A meaningful question framed for exploration" },
-            { step: "Seven lenses", desc: "From agreement to complexity, every angle has a place" },
-            { step: "Many contributors", desc: "Each chooses one lens and speaks from within it" },
-            { step: "One Sutradhar", desc: "A curator who guides, curates, and synthesizes" },
-            { step: "Archive forever", desc: "After six months, it becomes a knowledge object" },
-          ].map((item) => (
-            <div key={item.step}>
-              <p className="font-serif text-lg font-semibold">{item.step}</p>
-              <p className="mt-2 text-sm leading-relaxed text-warm-grey">
-                {item.desc}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <HowItWorks />
 
       {/* Active Topics */}
       {activeTopics.length > 0 && (

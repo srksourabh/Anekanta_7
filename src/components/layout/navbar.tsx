@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSutradhar, canAccessAdminPanel } from "@/lib/types/roles";
 import type { GlobalRole } from "@/lib/types/roles";
 import { Logo } from "@/components/ui/logo";
+import { HeaderControls } from "./header-controls";
 import MobileMenu from "./mobile-menu";
 
 export default async function Navbar() {
@@ -71,6 +72,7 @@ export default async function Navbar() {
               Admin
             </Link>
           )}
+          <HeaderControls />
           {isLoggedIn ? (
             <Link
               href="/profile"

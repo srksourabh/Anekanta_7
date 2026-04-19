@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { HeaderControls } from "./header-controls";
 
 interface MobileMenuProps {
   isLoggedIn: boolean;
@@ -75,6 +76,9 @@ export default function MobileMenu({ isLoggedIn, showDashboard, showAdmin }: Mob
             >
               {isLoggedIn ? "Profile" : "Sign In"}
             </Link>
+            <div className="border-t border-charcoal/10 pt-4 mt-2">
+              <HeaderControls />
+            </div>
           </nav>
         </div>
       )}
