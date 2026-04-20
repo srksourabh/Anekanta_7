@@ -7,7 +7,22 @@
       "Bash(python3 \"C:/Users/soura/.claude/skills/ui-ux-pro-max/scripts/search.py\" \"editorial serif elegant intellectual\" --domain typography -n 5)",
       "Bash(python \"C:/Users/soura/.claude/skills/ui-ux-pro-max/scripts/search.py\" \"editorial serif elegant intellectual\" --domain typography -n 5)",
       "Bash(python3 \"C:/Users/soura/.claude/skills/ui-ux-pro-max/scripts/search.py\" \"accessibility animation loading\" --domain ux -n 5)",
-      "Bash(python \"C:/Users/soura/.claude/skills/ui-ux-pro-max/scripts/search.py\" \"accessibility animation loading\" --domain ux -n 5)"
+      "Bash(python \"C:/Users/soura/.claude/skills/ui-ux-pro-max/scripts/search.py\" \"accessibility animation loading\" --domain ux -n 5)",
+      "Bash(npx next:*)",
+      "mcp__claude_ai_Supabase__list_projects",
+      "mcp__claude_ai_Supabase__list_tables",
+      "mcp__claude_ai_Supabase__execute_sql",
+      "Bash(gh auth:*)",
+      "Bash(gh repo:*)",
+      "mcp__claude_ai_Vercel__deploy_to_vercel",
+      "Bash(npx vercel:*)",
+      "Bash(vercel --yes --prod)",
+      "Bash(vercel --yes --prod --name anekanta-7)",
+      "Bash(vercel env:*)",
+      "mcp__claude_ai_Vercel__web_fetch_vercel_url",
+      "Bash(npm install:*)",
+      "Bash(node -e ':*)",
+      "Bash(curl -s http://localhost:3099/)"
     ]
   }
 }
