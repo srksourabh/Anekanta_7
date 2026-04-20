@@ -1,10 +1,15 @@
-// Geometry utilities for the heptagon component.
+// Geometry utilities for the jewel heptagon component.
 // A regular heptagon has 7 sides and 7 vertices. All calculations use
 // standard SVG coordinate space where (0,0) is top-left.
 
 export interface Point {
   x: number;
   y: number;
+}
+
+/** A triangular sub-facet within a main slice, for the cut-gem look. */
+export interface SubFacet {
+  points: [Point, Point, Point];
 }
 
 /**
@@ -83,4 +88,47 @@ export function getLensLabelPosition(
     x: midpoint.x + ux * padding,
     y: midpoint.y + uy * padding,
   };
+}
+
+/**
+ * Splits a main triangular slice (center → p1 → p2) into 3 sub-facets
+ * to create the cut-gem look. Returns an array of 3 triangles.
+ */
+export function getSubFacets(
+  center: Point,
+  p1: Point,
+  p2: Point
+): SubFacet[] {
+  const mid12 = getEdgeMidpoint(p1, p2);
+  const midC1 = getEdgeMidpoint(center, p1);
+  const midC2 = getEdgeMidpoint(center, p2);
+
+  return [
+    // Top sub-facet (near the outer edge)
+    { points: [mid12, p1, midC1] },
+    // Right sub-facet
+    { points: [mid12, p2, midC2] },
+    // Inner sub-facet (near center)
+    { points: [mid12, midC1, midC2] },
+  ];
+}
+
+/**
+ * Returns the SVG gradient angle (in degrees) for a facet at the given index.
+ * Light comes from the top-right, so each facet gets a unique angle
+ * based on its position around the heptagon.
+ */
+export function getFacetGradientAngle(index: number): number {
+  // Base light direction: 135 degrees (top-right to bottom-left)
+  // Each facet rotates by its position around the shape
+  const baseAngle = 135;
+  const step = 360 / 7;
+  return (baseAngle + index * step) % 360;
+}
+
+/**
+ * Builds an SVG polygon points string from an array of Point objects.
+ */
+export function pointsToSvgString(pts: Point[]): string {
+  return pts.map((p) => `${p.x},${p.y}`).join(" ");
 }
