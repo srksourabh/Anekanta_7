@@ -56,7 +56,11 @@ export function TopicCard({
         "cursor-pointer",
       ].join(" ")}
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 mt-1">
+          <HeptagonJewel size={32} />
+        </div>
+
         <div className="flex-1 min-w-0">
           <h2
             className={[
@@ -84,10 +88,6 @@ export function TopicCard({
               {contributorCount} {contributorCount === 1 ? "contributor" : "contributors"}
             </span>
           </div>
-        </div>
-
-        <div className="flex-shrink-0 pt-1">
-          <HeptagonJewel size={56} />
         </div>
       </div>
     </Link>
