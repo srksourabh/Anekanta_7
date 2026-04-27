@@ -14,8 +14,8 @@ export function HeroSection() {
         <Image
           src="/logo.png"
           alt=""
-          width={64}
-          height={64}
+          width={96}
+          height={96}
           className="object-contain opacity-90"
           priority
         />
