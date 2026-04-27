@@ -1,11 +1,6 @@
 import Link from "next/link";
-import { HeptagonMini } from "@/components/heptagon/heptagon-mini";
+import { HeptagonJewel } from "@/components/heptagon/heptagon-jewel";
 import type { TopicStatus } from "@/lib/types/roles";
-
-interface LensDatum {
-  lensId: number;
-  contributorCount: number;
-}
 
 interface TopicCardProps {
   title: string;
@@ -14,7 +9,6 @@ interface TopicCardProps {
   status: TopicStatus;
   endDate: string | null;
   contributorCount: number;
-  lensData: LensDatum[];
 }
 
 function formatTimeRemaining(endDate: string): string {
@@ -43,7 +37,6 @@ export function TopicCard({
   status,
   endDate,
   contributorCount,
-  lensData,
 }: TopicCardProps) {
   const timeLabel = endDate
     ? formatTimeRemaining(endDate)
@@ -94,7 +87,7 @@ export function TopicCard({
         </div>
 
         <div className="flex-shrink-0 pt-1">
-          <HeptagonMini lensData={lensData} size={48} />
+          <HeptagonJewel size={56} />
         </div>
       </div>
     </Link>

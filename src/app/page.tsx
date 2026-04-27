@@ -45,7 +45,6 @@ export default async function HomePage() {
                 status={topic.status}
                 endDate={topic.end_date}
                 contributorCount={topic.contributorCount}
-                lensData={[]}
               />
             ))}
           </div>
@@ -66,7 +65,6 @@ export default async function HomePage() {
                 status={topic.status}
                 endDate={topic.end_date}
                 contributorCount={0}
-                lensData={[]}
               />
             ))}
           </div>

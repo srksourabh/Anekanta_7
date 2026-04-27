@@ -2,11 +2,6 @@ import { getActiveTopics, getArchivedTopics } from "@/lib/actions/topics";
 import { TopicCard } from "@/components/topic/topic-card";
 import { SectionLabel, EmptyMessage } from "@/components/home/section-label";
 
-const EMPTY_LENS_DATA = Array.from({ length: 7 }, (_, i) => ({
-  lensId: i + 1,
-  contributorCount: 0,
-}));
-
 export const metadata = {
   title: "Topics — Anekanta",
   description: "Explore active and archived dialogue topics on Anekanta.",
@@ -41,7 +36,6 @@ export default async function TopicsPage() {
                 status={topic.status}
                 endDate={topic.end_date}
                 contributorCount={topic.contributorCount}
-                lensData={EMPTY_LENS_DATA}
               />
             ))}
           </div>
@@ -68,7 +62,6 @@ export default async function TopicsPage() {
                 status={topic.status}
                 endDate={topic.end_date}
                 contributorCount={0}
-                lensData={EMPTY_LENS_DATA}
               />
             ))}
           </div>
