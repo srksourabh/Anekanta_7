@@ -704,6 +704,15 @@ export type AdminManagedTopic = {
   sutradhar_id: string | null;
   sutradhar_name: string | null;
   created_at: string;
+  end_date: string | null;
+  /** Visible statement count (contributions). */
+  statement_count: number;
+  /** Distinct authors who contributed a visible statement. */
+  contributor_count: number;
+  /** Distinct lenses with ≥1 visible statement (of LENS_COUNT). */
+  active_lens_count: number;
+  /** Featured ("diamond") statement count. */
+  featured_count: number;
 };
 
 export type SutradharCandidate = {
@@ -711,6 +720,13 @@ export type SutradharCandidate = {
   name: string;
   email: string | null;
   global_role: string;
+};
+
+type TopicStatementAgg = {
+  statement_count: number;
+  authors: Set<string>;
+  lenses: Set<number>;
+  featured_count: number;
 };
 
 export async function getAdminManagedTopics(): Promise<{
@@ -723,24 +739,53 @@ export async function getAdminManagedTopics(): Promise<{
     return { data: null, candidates: null, error };
   }
 
-  const [{ data: topics, error: topicError }, { data: candidates, error: candError }] =
-    await Promise.all([
-      supabase
-        .from("topics")
-        .select("id, title, slug, status, sutradhar_id, created_at")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("profiles")
-        .select("id, name, email, global_role")
-        .in("global_role", ["sutradhar", "admin"])
-        .order("name", { ascending: true }),
-    ]);
+  const [
+    { data: topics, error: topicError },
+    { data: candidates, error: candError },
+    { data: statements, error: stmtError },
+  ] = await Promise.all([
+    supabase
+      .from("topics")
+      .select("id, title, slug, status, sutradhar_id, created_at, end_date")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("profiles")
+      .select("id, name, email, global_role")
+      .in("global_role", ["sutradhar", "admin"])
+      .order("name", { ascending: true }),
+    supabase
+      .from("statements")
+      .select("topic_id, author_id, lens_type_id, is_featured")
+      .eq("status", "visible"),
+  ]);
 
   if (topicError) {
     return { data: null, candidates: null, error: topicError.message };
   }
   if (candError) {
     return { data: null, candidates: null, error: candError.message };
+  }
+  if (stmtError) {
+    return { data: null, candidates: null, error: stmtError.message };
+  }
+
+  const metricsByTopic = new Map<string, TopicStatementAgg>();
+  for (const row of statements ?? []) {
+    const topicId = row.topic_id as string;
+    let agg = metricsByTopic.get(topicId);
+    if (!agg) {
+      agg = {
+        statement_count: 0,
+        authors: new Set(),
+        lenses: new Set(),
+        featured_count: 0,
+      };
+      metricsByTopic.set(topicId, agg);
+    }
+    agg.statement_count += 1;
+    agg.authors.add(row.author_id as string);
+    agg.lenses.add(row.lens_type_id as number);
+    if (row.is_featured) agg.featured_count += 1;
   }
 
   const sutradharIds = [
@@ -762,17 +807,25 @@ export async function getAdminManagedTopics(): Promise<{
     }
   }
 
-  const managed: AdminManagedTopic[] = (topics ?? []).map((t) => ({
-    id: t.id as string,
-    title: t.title as string,
-    slug: t.slug as string,
-    status: t.status as string,
-    sutradhar_id: (t.sutradhar_id as string | null) ?? null,
-    sutradhar_name: t.sutradhar_id
-      ? nameMap.get(t.sutradhar_id as string) ?? null
-      : null,
-    created_at: t.created_at as string,
-  }));
+  const managed: AdminManagedTopic[] = (topics ?? []).map((t) => {
+    const metrics = metricsByTopic.get(t.id as string);
+    return {
+      id: t.id as string,
+      title: t.title as string,
+      slug: t.slug as string,
+      status: t.status as string,
+      sutradhar_id: (t.sutradhar_id as string | null) ?? null,
+      sutradhar_name: t.sutradhar_id
+        ? nameMap.get(t.sutradhar_id as string) ?? null
+        : null,
+      created_at: t.created_at as string,
+      end_date: (t.end_date as string | null) ?? null,
+      statement_count: metrics?.statement_count ?? 0,
+      contributor_count: metrics?.authors.size ?? 0,
+      active_lens_count: metrics?.lenses.size ?? 0,
+      featured_count: metrics?.featured_count ?? 0,
+    };
+  });
 
   return {
     data: managed,

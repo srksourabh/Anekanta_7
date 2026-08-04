@@ -60,13 +60,16 @@ export default async function AdminDashboard() {
 
       <div className="mt-8 flex flex-wrap gap-3 text-xs font-medium uppercase tracking-[0.2em]">
         <Link href="/admin/topics" className="text-teal hover:text-charcoal">
-          Topics &amp; suggestions
+          All topics &amp; moderators
         </Link>
         <Link href="/admin/moderation" className="text-teal hover:text-charcoal">
           Full moderation log
         </Link>
         <Link href="/admin/users" className="text-teal hover:text-charcoal">
           Users
+        </Link>
+        <Link href="/admin/settings" className="text-teal hover:text-charcoal">
+          Settings
         </Link>
       </div>
 

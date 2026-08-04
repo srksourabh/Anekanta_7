@@ -23,7 +23,7 @@ export default async function AdminTopicsPage() {
     <div>
       <h1 className="font-serif text-3xl font-semibold">Topics</h1>
       <p className="mt-2 text-sm text-warm-grey">
-        Review suggestions, approve proposals, and assign Sutradhars.
+        All topics with performance, and Sutradhar (moderator) assignment.
       </p>
 
       {(pendingResult.error ||
@@ -37,6 +37,16 @@ export default async function AdminTopicsPage() {
       )}
 
       <section className="mt-10">
+        <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
+          All topics
+        </h2>
+        <TopicAssignments
+          topics={managedResult.data || []}
+          candidates={managedResult.candidates || []}
+        />
+      </section>
+
+      <section className="mt-14">
         <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
           Pending suggestions
         </h2>
@@ -83,16 +93,6 @@ export default async function AdminTopicsPage() {
           </div>
         </section>
       )}
-
-      <section className="mt-12">
-        <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
-          Sutradhar assignment
-        </h2>
-        <TopicAssignments
-          topics={managedResult.data || []}
-          candidates={managedResult.candidates || []}
-        />
-      </section>
     </div>
   );
 }
