@@ -12,7 +12,6 @@ interface Profile {
   profession: string | null;
   website: string | null;
   language_preference: string;
-  willing_to_pay_translation_costs: string;
 }
 
 export default function ProfileForm({ profile }: { profile: Profile }) {
@@ -24,7 +23,6 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
     profession: profile.profession || "",
     website: profile.website || "",
     language_preference: profile.language_preference,
-    willing_to_pay_translation_costs: profile.willing_to_pay_translation_costs,
   });
 
   function handleChange(field: string, value: string) {
@@ -42,7 +40,6 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
           profession: form.profession || null,
           website: form.website || null,
           language_preference: form.language_preference,
-          willing_to_pay_translation_costs: form.willing_to_pay_translation_costs,
         })
         .eq("id", profile.id);
 
@@ -112,21 +109,6 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
         >
           <option value="en">English</option>
           <option value="bn">Bengali</option>
-        </select>
-      </div>
-
-      <div>
-        <label className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
-          Willing to bear translation/publication costs?
-        </label>
-        <select
-          value={form.willing_to_pay_translation_costs}
-          onChange={(e) => handleChange("willing_to_pay_translation_costs", e.target.value)}
-          className="mt-1 block h-10 w-full cursor-pointer border-b border-charcoal/20 bg-transparent text-sm focus:border-teal focus:outline-none"
-        >
-          <option value="yes">Yes</option>
-          <option value="no">No</option>
-          <option value="maybe">Maybe / Contact me first</option>
         </select>
       </div>
 

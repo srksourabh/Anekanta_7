@@ -4,6 +4,7 @@ import { isSutradhar } from "@/lib/types/roles";
 import { getLensTypes } from "@/lib/actions/topics";
 import { getModerationLog } from "@/lib/actions/moderation";
 import { CurateStatement, ModerationLog } from "./curate-panel";
+import { sectionsFromJson } from "@/lib/writings/detail-paper-sections";
 import type { GlobalRole, StatementStatus } from "@/lib/types/roles";
 import type { LensType } from "@/lib/types/lenses";
 import type { Metadata } from "next";
@@ -89,6 +90,32 @@ export default async function CuratePage({ params }: PageProps) {
 
   const statements = (statementRows ?? []) as StatementRow[];
 
+  const statementIds = statements.map((s) => s.id);
+  const writingByStatement = new Map<
+    string,
+    { id: string; title: string; sections_json: unknown }
+  >();
+
+  if (statementIds.length > 0) {
+    const { data: links } = await supabase
+      .from("statement_writing_links")
+      .select("statement_id, writing_id, drashta_writings(id, title, sections_json)")
+      .in("statement_id", statementIds);
+
+    for (const link of links ?? []) {
+      const writing = Array.isArray(link.drashta_writings)
+        ? link.drashta_writings[0]
+        : link.drashta_writings;
+      if (writing) {
+        writingByStatement.set(link.statement_id as string, {
+          id: writing.id as string,
+          title: writing.title as string,
+          sections_json: writing.sections_json,
+        });
+      }
+    }
+  }
+
   // Group statements by lens id
   const byLens = new Map<number, StatementRow[]>();
   for (const stmt of statements) {
@@ -136,6 +163,7 @@ export default async function CuratePage({ params }: PageProps) {
                     : stmt.profiles;
 
                   const authorName = profileData?.name ?? "Unknown";
+                  const linkedWriting = writingByStatement.get(stmt.id);
 
                   return (
                     <CurateStatement
@@ -148,6 +176,13 @@ export default async function CuratePage({ params }: PageProps) {
                       isFeatured={stmt.is_featured}
                       status={stmt.status}
                       allLenses={allLenses}
+                      writingId={linkedWriting?.id ?? null}
+                      writingTitle={linkedWriting?.title ?? null}
+                      writingSections={
+                        linkedWriting?.sections_json
+                          ? sectionsFromJson(linkedWriting.sections_json)
+                          : null
+                      }
                     />
                   );
                 })}

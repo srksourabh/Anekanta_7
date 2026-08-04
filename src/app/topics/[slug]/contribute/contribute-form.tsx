@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ interface ContributeFormProps {
   topicId: string;
   topicSlug: string;
   lenses: LensType[];
-  existingStatement: Statement | null;
+  existingStatements: Statement[];
 }
 
 type FormState =
@@ -28,26 +28,47 @@ export function ContributeForm({
   topicId,
   topicSlug,
   lenses,
-  existingStatement,
+  existingStatements,
 }: ContributeFormProps) {
   const router = useRouter();
 
-  const [selectedLensId, setSelectedLensId] = useState<number | null>(
-    existingStatement ? existingStatement.lens_type_id : null
-  );
+  const statementsByLens = useMemo(() => {
+    const map = new Map<number, Statement>();
+    for (const stmt of existingStatements) {
+      map.set(stmt.lens_type_id, stmt);
+    }
+    return map;
+  }, [existingStatements]);
+
+  const [selectedLensId, setSelectedLensId] = useState<number | null>(() => {
+    const firstOpen = lenses.find((l) => !statementsByLens.has(l.id));
+    return firstOpen?.id ?? lenses[0]?.id ?? null;
+  });
+
+  const editingStatement =
+    selectedLensId !== null ? statementsByLens.get(selectedLensId) ?? null : null;
+
   const [statementText, setStatementText] = useState(
-    existingStatement ? existingStatement.short_text : ""
+    editingStatement?.short_text ?? ""
   );
   const [language, setLanguage] = useState<Language>(
-    existingStatement ? (existingStatement.source_language as Language) : "en"
+    (editingStatement?.source_language as Language) ?? "en"
   );
   const [formState, setFormState] = useState<FormState>({ status: "idle" });
 
-  const isEditing = existingStatement !== null;
+  const isEditing = editingStatement !== null;
   const isSubmitting = formState.status === "submitting";
   const selectedLens = lenses.find((l) => l.id === selectedLensId) ?? null;
   const charCount = statementText.length;
   const charLimit = 500;
+
+  function selectLens(lensId: number) {
+    setSelectedLensId(lensId);
+    const existing = statementsByLens.get(lensId);
+    setStatementText(existing?.short_text ?? "");
+    setLanguage((existing?.source_language as Language) ?? "en");
+    setFormState({ status: "idle" });
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -66,9 +87,9 @@ export function ContributeForm({
 
     let result: { data: { id: string } | null; error: string | null };
 
-    if (isEditing && existingStatement) {
+    if (isEditing && editingStatement) {
       const fd = new FormData();
-      fd.set("statement_id", existingStatement.id);
+      fd.set("statement_id", editingStatement.id);
       fd.set("short_text", statementText.trim());
       result = await editStatement(fd);
     } else {
@@ -85,99 +106,86 @@ export function ContributeForm({
       return;
     }
 
-    // Auto-translate after successful save (fire-and-forget; errors shown inline)
     const targetLanguage: Language = language === "en" ? "bn" : "en";
     await translateText(statementText.trim(), language, targetLanguage);
 
     router.push(`/topics/${topicSlug}`);
   }
 
-  // -------------------------------------------------------------------------
-  // If already submitted — show edit mode banner
-  // -------------------------------------------------------------------------
-
   return (
     <div>
-      {isEditing && (
+      {existingStatements.length > 0 && (
         <div className="border-l-2 border-teal pl-4 mb-10">
-          <p className="text-sm text-teal font-medium">
-            You have already contributed to this topic. You can update your statement below.
+          <p className="text-sm text-teal font-medium mb-2">
+            You have {existingStatements.length} contribution
+            {existingStatements.length === 1 ? "" : "s"} on this topic across{" "}
+            {existingStatements.length === 1 ? "one lens" : "multiple lenses"}.
+          </p>
+          <p className="text-sm text-warm-grey">
+            Choose another lens below to add a new perspective, or select a lens you
+            already used to update your short note.
           </p>
         </div>
       )}
 
-      {/* Lens grid */}
-      {!isEditing && (
-        <section className="mb-12">
-          <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-6">
-            Choose a Lens
-          </span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {lenses.map((lens) => {
-              const isSelected = selectedLensId === lens.id;
-              return (
-                <button
-                  key={lens.id}
-                  type="button"
-                  onClick={() => setSelectedLensId(lens.id)}
+      <section className="mb-12">
+        <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-6">
+          Choose a Lens
+        </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {lenses.map((lens) => {
+            const isSelected = selectedLensId === lens.id;
+            const hasStatement = statementsByLens.has(lens.id);
+            return (
+              <button
+                key={lens.id}
+                type="button"
+                onClick={() => selectLens(lens.id)}
+                className={[
+                  "text-left p-5 border transition-colors duration-200",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2",
+                  isSelected
+                    ? "border-teal bg-teal-light"
+                    : "border-charcoal/15 hover:border-charcoal/40 bg-transparent",
+                ].join(" ")}
+              >
+                <span
                   className={[
-                    "text-left p-5 border transition-colors duration-200",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2",
-                    isSelected
-                      ? "border-teal bg-teal-light"
-                      : "border-charcoal/15 hover:border-charcoal/40 bg-transparent",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
+                    "text-xs font-medium uppercase tracking-[0.2em] block mb-2",
+                    isSelected ? "text-teal" : "text-warm-grey",
+                  ].join(" ")}
                 >
-                  <span
-                    className={[
-                      "text-xs font-medium uppercase tracking-[0.2em] block mb-2",
-                      isSelected ? "text-teal" : "text-warm-grey",
-                    ].join(" ")}
-                  >
-                    {getLensName(lens, "en")}
-                  </span>
-                  <p className="text-sm text-charcoal leading-relaxed mb-3">
-                    {getLensDescription(lens, "en")}
-                  </p>
-                  <p className="text-xs text-warm-grey italic leading-relaxed">
-                    {getLensPrompt(lens, "en")}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
+                  {getLensName(lens, "en")}
+                  {hasStatement ? " · contributed" : ""}
+                </span>
+                <p className="text-sm text-charcoal leading-relaxed mb-3">
+                  {getLensDescription(lens, "en")}
+                </p>
+                <p className="text-xs text-warm-grey italic leading-relaxed">
+                  {getLensPrompt(lens, "en")}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-      {/* Show selected lens name in edit mode */}
-      {isEditing && selectedLens && (
-        <section className="mb-8">
-          <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-1">
-            Lens
-          </span>
-          <p className="text-base text-charcoal font-medium">
-            {getLensName(selectedLens, "en")}
-          </p>
-          <p className="text-sm text-warm-grey mt-1">
-            {getLensPrompt(selectedLens, "en")}
-          </p>
-        </section>
-      )}
-
-      {/* Statement form — shown once a lens is selected or in edit mode */}
-      {(selectedLensId !== null || isEditing) && (
+      {selectedLensId !== null && (
         <form onSubmit={handleSubmit} className="max-w-[65ch]">
-          {selectedLens && !isEditing && (
-            <div className="mb-8 p-5 border-l-2 border-teal">
-              <p className="text-sm text-warm-grey italic">
+          {selectedLens && (
+            <div className="mb-8">
+              <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-1">
+                Lens
+              </span>
+              <p className="text-base text-charcoal font-medium">
+                {getLensName(selectedLens, "en")}
+              </p>
+              <p className="text-sm text-warm-grey mt-1 italic">
                 {getLensPrompt(selectedLens, "en")}
               </p>
             </div>
           )}
 
-          {/* Language selector */}
           {!isEditing && (
             <div className="mb-8">
               <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-3">
@@ -219,7 +227,6 @@ export function ContributeForm({
             />
           </div>
 
-          {/* Character counter */}
           <p
             className={[
               "text-xs mb-8 text-right",
@@ -240,8 +247,8 @@ export function ContributeForm({
                   ? "Saving…"
                   : "Submitting…"
                 : isEditing
-                ? "Save Changes"
-                : "Submit Statement"}
+                  ? "Save Changes"
+                  : "Submit Statement"}
             </Button>
             <Button
               type="button"
@@ -254,6 +261,9 @@ export function ContributeForm({
                   params.set("note", encodeURIComponent(statementText.trim()));
                 }
                 params.set("lang", language);
+                if (editingStatement?.id) {
+                  params.set("statement", editingStatement.id);
+                }
                 router.push(`/topics/${topicSlug}/write?${params.toString()}`);
               }}
             >
@@ -269,13 +279,6 @@ export function ContributeForm({
             </Button>
           </div>
         </form>
-      )}
-
-      {/* Prompt to select a lens when nothing is chosen yet */}
-      {selectedLensId === null && !isEditing && (
-        <p className="text-sm text-warm-grey mt-4">
-          Select one of the seven lenses above to begin writing.
-        </p>
       )}
     </div>
   );

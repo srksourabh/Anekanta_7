@@ -2,6 +2,16 @@
 
 import { createClient } from "@/lib/supabase/server";
 import type { ContentFormat, Language } from "@/lib/types/roles";
+import { moderateContributionText } from "@/lib/moderation/content-check";
+import {
+  composePlainText,
+  composeSectionsHtml,
+  hasSectionContent,
+  sectionsFromJson,
+  sectionsToJson,
+  type DetailPaperSections,
+} from "@/lib/writings/detail-paper-sections";
+import { notifySutradharOfContribution } from "@/lib/email/contribution-notify";
 
 // ---------------------------------------------------------------------------
 // Shared return shapes
@@ -17,6 +27,8 @@ export interface Writing {
   is_auto_translated: boolean;
   language: Language;
   content_format: ContentFormat;
+  sections_json?: Record<string, string> | null;
+  file_url?: string | null;
   allow_publish: boolean;
   allow_translate: boolean;
   published_status: string;
@@ -37,6 +49,9 @@ export interface DetailPaperPayload {
   allow_translate?: boolean;
   writing_id?: string | null;
   statement_id?: string | null;
+  sections?: DetailPaperSections | null;
+  content_format?: ContentFormat | "structured" | "docx";
+  file_url?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -430,16 +445,31 @@ export async function saveDetailPaper(payload: DetailPaperPayload): Promise<{
     allow_translate = true,
     writing_id = null,
     statement_id = null,
+    sections = null,
+    content_format = "structured",
+    file_url = null,
   } = payload;
 
   const trimmedNote = short_text.trim();
   const trimmedTitle = title.trim();
-  const trimmedBody = body_text.trim();
+  const sectionData = sections ?? sectionsFromJson(null);
+  const composedBody =
+    file_url && (content_format === "pdf" || content_format === "docx")
+      ? `<p><a href="${file_url}" target="_blank" rel="noopener">View uploaded ${content_format.toUpperCase()}</a></p>`
+      : composeSectionsHtml(sectionData);
+  const trimmedBody = body_text?.trim() || composedBody;
 
-  if (!topic_id || !lens_type_id || !trimmedNote || !trimmedTitle || !trimmedBody) {
+  if (!topic_id || !lens_type_id || !trimmedNote || !trimmedTitle) {
     return {
       data: null,
-      error: "Topic, lens, short note, title, and paper body are required.",
+      error: "Topic, lens, short note, and title are required.",
+    };
+  }
+
+  if (!file_url && !hasSectionContent(sectionData) && !trimmedBody) {
+    return {
+      data: null,
+      error: "Add section content or upload a document.",
     };
   }
 
@@ -463,6 +493,25 @@ export async function saveDetailPaper(payload: DetailPaperPayload): Promise<{
 
   if (topicRow.status !== "active") {
     return { data: null, error: "Detail Papers can only be saved on active topics." };
+  }
+
+  if (allow_publish) {
+    const textToModerate = [
+      trimmedNote,
+      trimmedTitle,
+      file_url ? `Uploaded ${content_format} document` : composePlainText(sectionData),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    const moderation = await moderateContributionText(textToModerate);
+    if (!moderation.passed) {
+      return {
+        data: null,
+        error:
+          moderation.reason ??
+          "Your Detail Paper did not pass moderation. Please revise and try again.",
+      };
+    }
   }
 
   let resolvedStatementId = statement_id;
@@ -572,7 +621,9 @@ export async function saveDetailPaper(payload: DetailPaperPayload): Promise<{
     translated_body_text: translated_body_text?.trim() || null,
     is_auto_translated,
     language: source_language,
-    content_format: "rich_text" as const,
+    content_format: file_url ? content_format : "structured",
+    sections_json: sectionsToJson(sectionData),
+    file_url: file_url?.trim() || null,
     allow_publish,
     allow_translate,
     published_status: allow_publish ? "published" : "none",
@@ -631,6 +682,49 @@ export async function saveDetailPaper(payload: DetailPaperPayload): Promise<{
     return { data: null, error: linkResult.error };
   }
 
+  if (allow_publish) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("name")
+      .eq("id", userData.user.id)
+      .single();
+
+    const { data: topicMeta } = await supabase
+      .from("topics")
+      .select("title, slug, sutradhar_id")
+      .eq("id", topic_id)
+      .single();
+
+    const { data: lensRow } = await supabase
+      .from("lens_types")
+      .select("name_en")
+      .eq("id", lens_type_id)
+      .single();
+
+    if (topicMeta?.sutradhar_id) {
+      const { data: sutradhar } = await supabase
+        .from("profiles")
+        .select("name, email")
+        .eq("id", topicMeta.sutradhar_id)
+        .single();
+
+      if (sutradhar?.email) {
+        const appUrl =
+          process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "https://anekanta.org";
+        await notifySutradharOfContribution({
+          sutradharEmail: sutradhar.email as string,
+          sutradharName: (sutradhar.name as string) || "Sutradhar",
+          contributorName: (profile?.name as string) || "A contributor",
+          topicTitle: topicMeta.title as string,
+          topicSlug: topicMeta.slug as string,
+          lensName: (lensRow?.name_en as string) || "Lens",
+          shortText: trimmedNote,
+          appUrl,
+        });
+      }
+    }
+  }
+
   return {
     data: {
       statement_id: resolvedStatementId!,
@@ -660,13 +754,31 @@ export async function uploadWritingAsset(formData: FormData): Promise<{
     return { data: null, error: "No file provided." };
   }
 
-  const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+  const allowed = [
+    "image/jpeg",
+    "image/png",
+    "image/gif",
+    "image/webp",
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/msword",
+  ];
   if (!allowed.includes(file.type)) {
-    return { data: null, error: "Only JPEG, PNG, GIF, and WebP images are allowed." };
+    return {
+      data: null,
+      error: "Allowed: JPEG, PNG, GIF, WebP, PDF, or DOCX.",
+    };
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    return { data: null, error: "Image must be 5MB or smaller." };
+  const maxSize =
+    file.type.startsWith("image/") ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+  if (file.size > maxSize) {
+    return {
+      data: null,
+      error: file.type.startsWith("image/")
+        ? "Image must be 5MB or smaller."
+        : "Document must be 10MB or smaller.",
+    };
   }
 
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
@@ -688,4 +800,108 @@ export async function uploadWritingAsset(formData: FormData): Promise<{
     .getPublicUrl(path);
 
   return { data: { url: publicUrl.publicUrl }, error: null };
+}
+
+// ---------------------------------------------------------------------------
+// getWritingForStatement
+// ---------------------------------------------------------------------------
+
+export async function getWritingForStatement(statementId: string): Promise<{
+  data: Writing | null;
+  error: string | null;
+}> {
+  const supabase = await createClient();
+
+  const { data: link } = await supabase
+    .from("statement_writing_links")
+    .select("writing_id")
+    .eq("statement_id", statementId)
+    .maybeSingle();
+
+  if (!link?.writing_id) {
+    return { data: null, error: null };
+  }
+
+  return getWritingById(link.writing_id as string);
+}
+
+// ---------------------------------------------------------------------------
+// sutradharEditWriting — Sutradhar may curate linked Detail Paper body
+// ---------------------------------------------------------------------------
+
+export async function sutradharEditWriting(payload: {
+  writingId: string;
+  title: string;
+  sections: DetailPaperSections;
+}): Promise<{ data: { id: string } | null; error: string | null }> {
+  const supabase = await createClient();
+  const trimmedTitle = payload.title.trim();
+  const sectionData = payload.sections;
+  const composedBody = composeSectionsHtml(sectionData);
+
+  if (!trimmedTitle) {
+    return { data: null, error: "Title is required." };
+  }
+  if (!hasSectionContent(sectionData)) {
+    return { data: null, error: "At least one section must have content." };
+  }
+
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return { data: null, error: "Authentication required." };
+  }
+
+  const { data: writing, error: writingError } = await supabase
+    .from("drashta_writings")
+    .select("id, topic_id, author_id")
+    .eq("id", payload.writingId)
+    .single();
+
+  if (writingError || !writing) {
+    return { data: null, error: "Writing not found." };
+  }
+
+  const { data: topicRow } = await supabase
+    .from("topics")
+    .select("sutradhar_id")
+    .eq("id", writing.topic_id)
+    .single();
+
+  const { data: callerProfile } = await supabase
+    .from("profiles")
+    .select("global_role")
+    .eq("id", userData.user.id)
+    .single();
+
+  const isAdmin = callerProfile?.global_role === "admin";
+  if (!isAdmin && topicRow?.sutradhar_id !== userData.user.id) {
+    return { data: null, error: "Only the Sutradhar of this topic can edit writings." };
+  }
+
+  const { data: updated, error: updateError } = await supabase
+    .from("drashta_writings")
+    .update({
+      title: trimmedTitle,
+      body_text: composedBody,
+      sections_json: sectionsToJson(sectionData),
+      content_format: "structured",
+    })
+    .eq("id", payload.writingId)
+    .select("id")
+    .single();
+
+  if (updateError || !updated) {
+    return { data: null, error: updateError?.message ?? "Failed to update writing." };
+  }
+
+  await supabase.from("moderation_events").insert({
+    topic_id: writing.topic_id,
+    performed_by: userData.user.id,
+    target_type: "writing",
+    target_id: payload.writingId,
+    action: "sutradhar_edit_detail_paper",
+    reason: "Sutradhar edited Detail Paper",
+  });
+
+  return { data: { id: updated.id as string }, error: null };
 }

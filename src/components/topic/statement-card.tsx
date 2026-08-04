@@ -55,6 +55,12 @@ export function StatementCard({
       </p>
 
       <div className="flex gap-4">
+        <Link
+          href={`/topics/${topicSlug}/repository/${authorId}/journey`}
+          className="text-xs text-teal hover:underline transition-colors duration-300"
+        >
+          View journey
+        </Link>
         {writingId ? (
           <Link
             href={`/topics/${topicSlug}/repository/${authorId}/${writingId}`}

@@ -3,6 +3,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { canEditStatement } from "@/lib/types/roles";
 import type { TopicStatus, StatementStatus } from "@/lib/types/roles";
+import { moderateContributionText } from "@/lib/moderation/content-check";
+import { notifySutradharOfContribution } from "@/lib/email/contribution-notify";
 
 // ---------------------------------------------------------------------------
 // Shared return shapes
@@ -21,6 +23,43 @@ export interface Statement {
   status: StatementStatus;
   created_at: string;
   updated_at: string;
+}
+
+async function notifySutradharNewContribution(
+  topicId: string,
+  contributorName: string,
+  lensTypeId: number,
+  shortText: string
+): Promise<void> {
+  const supabase = await createClient();
+  const { data: topic } = await supabase
+    .from("topics")
+    .select("title, slug, sutradhar_id")
+    .eq("id", topicId)
+    .single();
+
+  if (!topic?.sutradhar_id) return;
+
+  const [{ data: sutradhar }, { data: lens }] = await Promise.all([
+    supabase.from("profiles").select("name, email").eq("id", topic.sutradhar_id).single(),
+    supabase.from("lens_types").select("name_en").eq("id", lensTypeId).single(),
+  ]);
+
+  if (!sutradhar?.email) return;
+
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "https://anekanta.org";
+
+  await notifySutradharOfContribution({
+    sutradharEmail: sutradhar.email as string,
+    sutradharName: (sutradhar.name as string) || "Sutradhar",
+    contributorName,
+    topicTitle: topic.title as string,
+    topicSlug: topic.slug as string,
+    lensName: (lens?.name_en as string) || "Lens",
+    shortText,
+    appUrl,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -83,6 +122,20 @@ export async function submitStatement(formData: FormData): Promise<{
     return { data: null, error: "You have already submitted a statement for this lens." };
   }
 
+  const moderation = await moderateContributionText(short_text);
+  if (!moderation.passed) {
+    return {
+      data: null,
+      error: moderation.reason ?? "Your contribution did not pass moderation. Please revise and try again.",
+    };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("name")
+    .eq("id", userData.user.id)
+    .single();
+
   // Insert statement
   const { data: newStatement, error: insertError } = await supabase
     .from("statements")
@@ -109,6 +162,13 @@ export async function submitStatement(formData: FormData): Promise<{
     short_text,
     edited_by: userData.user.id,
   });
+
+  await notifySutradharNewContribution(
+    topic_id,
+    (profile?.name as string) || "A contributor",
+    lens_type_id,
+    short_text
+  );
 
   return { data: { id: newStatement.id as string }, error: null };
 }
@@ -137,6 +197,14 @@ export async function editStatement(formData: FormData): Promise<{
 
   if (short_text.length > 500) {
     return { data: null, error: "Statement must be 500 characters or fewer." };
+  }
+
+  const moderation = await moderateContributionText(short_text);
+  if (!moderation.passed) {
+    return {
+      data: null,
+      error: moderation.reason ?? "Your contribution did not pass moderation. Please revise and try again.",
+    };
   }
 
   // Fetch the statement to verify ownership and get topic status
@@ -216,6 +284,115 @@ export async function getUserStatement(topicId: string): Promise<{
   }
 
   return { data: data as Statement | null, error: null };
+}
+
+// ---------------------------------------------------------------------------
+// getUserStatements — all statements by current user on a topic (multi-lens)
+// ---------------------------------------------------------------------------
+
+export async function getUserStatements(topicId: string): Promise<{
+  data: Statement[] | null;
+  error: string | null;
+}> {
+  const supabase = await createClient();
+
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return { data: null, error: "You must be signed in." };
+  }
+
+  const { data, error } = await supabase
+    .from("statements")
+    .select("*")
+    .eq("topic_id", topicId)
+    .eq("author_id", userData.user.id)
+    .neq("status", "deleted")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    return { data: null, error: error.message };
+  }
+
+  return { data: (data ?? []) as Statement[], error: null };
+}
+
+// ---------------------------------------------------------------------------
+// sutradharEditStatementShortText
+// ---------------------------------------------------------------------------
+
+export async function sutradharEditStatementShortText(
+  statementId: string,
+  shortText: string
+): Promise<{ data: { id: string } | null; error: string | null }> {
+  const supabase = await createClient();
+  const trimmed = shortText.trim();
+
+  if (!trimmed) {
+    return { data: null, error: "Short note cannot be empty." };
+  }
+  if (trimmed.length > 500) {
+    return { data: null, error: "Short note must be 500 characters or fewer." };
+  }
+
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return { data: null, error: "Authentication required." };
+  }
+
+  const { data: stmt, error: stmtError } = await supabase
+    .from("statements")
+    .select("id, topic_id, short_text")
+    .eq("id", statementId)
+    .single();
+
+  if (stmtError || !stmt) {
+    return { data: null, error: "Statement not found." };
+  }
+
+  const { data: topicRow } = await supabase
+    .from("topics")
+    .select("sutradhar_id")
+    .eq("id", stmt.topic_id)
+    .single();
+
+  const { data: callerProfile } = await supabase
+    .from("profiles")
+    .select("global_role")
+    .eq("id", userData.user.id)
+    .single();
+
+  const isAdmin = callerProfile?.global_role === "admin";
+  if (!isAdmin && topicRow?.sutradhar_id !== userData.user.id) {
+    return { data: null, error: "Only the Sutradhar of this topic can edit statements." };
+  }
+
+  await supabase.from("statement_versions").insert({
+    statement_id: stmt.id,
+    short_text: stmt.short_text,
+    edited_by: userData.user.id,
+  });
+
+  const { data: updated, error: updateError } = await supabase
+    .from("statements")
+    .update({ short_text: trimmed, translated_text: null, is_auto_translated: false })
+    .eq("id", statementId)
+    .select("id")
+    .single();
+
+  if (updateError || !updated) {
+    return { data: null, error: updateError?.message ?? "Failed to update statement." };
+  }
+
+  await supabase.from("moderation_events").insert({
+    topic_id: stmt.topic_id,
+    performed_by: userData.user.id,
+    target_type: "statement",
+    target_id: statementId,
+    action: "sutradhar_edit_short_note",
+    reason: "Sutradhar edited short note",
+  });
+
+  return { data: { id: updated.id as string }, error: null };
 }
 
 // ---------------------------------------------------------------------------

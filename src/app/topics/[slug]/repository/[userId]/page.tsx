@@ -100,6 +100,12 @@ export default async function RepositoryPage({ params }: PageProps) {
         <p className="text-warm-grey text-base mt-4 max-w-[65ch]">
           Writings contributed to: <em>{topic.title}</em>
         </p>
+        <Link
+          href={`/topics/${slug}/repository/${userId}/journey`}
+          className="inline-block mt-4 text-xs font-medium uppercase tracking-[0.15em] text-teal hover:underline"
+        >
+          View chronological journey
+        </Link>
       </div>
 
       {publishedWritings.length === 0 ? (

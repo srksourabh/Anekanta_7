@@ -1,8 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getTopicBySlug, getLensTypes } from "@/lib/actions/topics";
-import { getUserStatement } from "@/lib/actions/statements";
-import { getUserWritingForTopic } from "@/lib/actions/writings";
+import { getUserStatements } from "@/lib/actions/statements";
+import { getUserWritingForTopic, getWritingById } from "@/lib/actions/writings";
+import { sectionsFromJson } from "@/lib/writings/detail-paper-sections";
 import { DetailPaperForm } from "@/components/editor/detail-paper-form";
 import type { Metadata } from "next";
 import type { Language } from "@/lib/types/roles";
@@ -12,6 +13,7 @@ interface PageProps {
   searchParams: Promise<{
     lens?: string;
     note?: string;
+    statement?: string;
     lang?: string;
   }>;
 }
@@ -86,27 +88,55 @@ export default async function WriteDetailPaperPage({
   const lensResult = await getLensTypes();
   const lenses = lensResult.data ?? [];
 
-  const [stmtResult, writingResult] = await Promise.all([
-    getUserStatement(topic.id),
-    getUserWritingForTopic(topic.id),
+  const [stmtResult] = await Promise.all([
+    getUserStatements(topic.id),
   ]);
 
-  const existingStatement = stmtResult.data;
-  const existingWriting = writingResult.data;
-
+  const existingStatements = stmtResult.data ?? [];
+  const queryStatementId = query.statement ?? null;
   const queryLensId = query.lens ? Number(query.lens) : null;
+
+  const matchedStatement =
+    (queryStatementId
+      ? existingStatements.find((s) => s.id === queryStatementId)
+      : null) ??
+    (queryLensId
+      ? existingStatements.find((s) => s.lens_type_id === queryLensId)
+      : null) ??
+    null;
+
+  let existingWriting = null;
+  if (matchedStatement) {
+    const { data: linkWriting } = await supabase
+      .from("statement_writing_links")
+      .select("writing_id")
+      .eq("statement_id", matchedStatement.id)
+      .maybeSingle();
+    if (linkWriting?.writing_id) {
+      const w = await getWritingById(linkWriting.writing_id as string);
+      existingWriting = w.data;
+    }
+  } else {
+    const w = await getUserWritingForTopic(topic.id);
+    existingWriting = w.data;
+  }
+
   const initialLensId =
-    existingWriting || existingStatement
-      ? existingStatement?.lens_type_id ?? queryLensId
-      : queryLensId && !Number.isNaN(queryLensId)
-        ? queryLensId
-        : null;
+    matchedStatement?.lens_type_id ??
+    (queryLensId && !Number.isNaN(queryLensId) ? queryLensId : null);
 
   const initialLanguage = (query.lang === "bn" || query.lang === "en"
     ? query.lang
     : existingWriting?.language ??
-      existingStatement?.source_language ??
+      matchedStatement?.source_language ??
       "en") as Language;
+
+  const initialSections = existingWriting?.sections_json
+    ? sectionsFromJson(existingWriting.sections_json)
+    : sectionsFromJson(null);
+
+  const noteFromQuery = query.note ? decodeURIComponent(query.note) : "";
+  const initialShortNote = matchedStatement?.short_text ?? noteFromQuery;
 
   return (
     <main className="max-w-[1280px] mx-auto px-6 md:px-12 py-16">
@@ -115,19 +145,17 @@ export default async function WriteDetailPaperPage({
         topicSlug={slug}
         topicTitle={topic.title}
         lenses={lenses}
-        initialLensId={initialLensId}
-        initialShortNote={
-          existingStatement?.short_text ??
-          (query.note ? decodeURIComponent(query.note) : "")
-        }
+        initialLensId={initialLensId && !Number.isNaN(initialLensId) ? initialLensId : null}
+        initialShortNote={initialShortNote}
+        hideShortNote={Boolean(noteFromQuery || matchedStatement?.short_text)}
         initialLanguage={initialLanguage}
         initialWritingId={existingWriting?.id ?? null}
-        initialStatementId={
-          existingWriting?.statement_id ?? existingStatement?.id ?? null
-        }
+        initialStatementId={matchedStatement?.id ?? null}
         initialTitle={existingWriting?.title ?? ""}
-        initialBody={existingWriting?.body_text ?? ""}
+        initialSections={initialSections}
         initialTranslatedBody={existingWriting?.translated_body_text ?? ""}
+        initialFileUrl={(existingWriting as { file_url?: string | null })?.file_url ?? null}
+        initialContentFormat={existingWriting?.content_format ?? null}
       />
     </main>
   );

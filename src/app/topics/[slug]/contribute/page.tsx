@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getTopicBySlug, getLensTypes } from "@/lib/actions/topics";
-import { getUserStatement } from "@/lib/actions/statements";
+import { getUserStatements } from "@/lib/actions/statements";
 import { ContributeForm } from "./contribute-form";
 import type { Metadata } from "next";
 
@@ -59,8 +59,8 @@ export default async function ContributePage({ params }: PageProps) {
   const lenses = lensResult.data ?? [];
 
   // Check if user already has a statement for this topic
-  const stmtResult = await getUserStatement(topic.id);
-  const existingStatement = stmtResult.data ?? null;
+  const stmtResult = await getUserStatements(topic.id);
+  const existingStatements = stmtResult.data ?? [];
 
   // If the topic is not accepting contributions, show a message instead of the form
   const contributionsOpen =
@@ -103,7 +103,7 @@ export default async function ContributePage({ params }: PageProps) {
         topicId={topic.id}
         topicSlug={slug}
         lenses={lenses}
-        existingStatement={existingStatement}
+        existingStatements={existingStatements}
       />
     </main>
   );

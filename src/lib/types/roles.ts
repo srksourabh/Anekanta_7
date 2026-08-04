@@ -3,7 +3,7 @@ export type TopicRole = "sutradhar" | "drashta";
 export type TopicStatus = "proposed" | "approved" | "active" | "mature" | "archived";
 export type ApplicationStatus = "pending" | "approved" | "rejected" | "revision_requested";
 export type StatementStatus = "visible" | "hidden" | "deleted";
-export type ContentFormat = "rich_text" | "markdown" | "pdf";
+export type ContentFormat = "rich_text" | "markdown" | "pdf" | "docx" | "structured";
 export type Language = "en" | "bn";
 export type TranslationCostWillingness = "yes" | "no" | "maybe";
 
