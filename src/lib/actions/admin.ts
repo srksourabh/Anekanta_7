@@ -15,6 +15,8 @@ import {
   buildDrashtaInviteSubject,
   buildDrashtaInviteText,
 } from "@/lib/email/drashta-invitation";
+import { createNotification } from "@/lib/actions/notifications";
+import { generateSlug } from "@/lib/actions/slug";
 
 function appBaseUrl() {
   return (process.env.NEXT_PUBLIC_APP_URL ?? "https://anekanta-7.vercel.app").replace(
@@ -72,9 +74,25 @@ export async function getPendingSutradharApplications() {
 
   const { data, error: dbError } = await supabase
     .from("sutradhar_applications")
-    .select("*, profiles:user_id(name, email, profession, website, bio)")
+    .select(
+      "*, profiles:user_id(name, email, profession, website, bio, global_role)"
+    )
     .eq("status", "pending")
     .order("created_at", { ascending: false });
+
+  return { data, error: dbError?.message || null };
+}
+
+/** Approved topics that can be assigned when promoting a Sutradhar applicant. */
+export async function getAssignableTopics() {
+  const { supabase, error } = await requireAdmin();
+  if (error || !supabase) return { data: null, error };
+
+  const { data, error: dbError } = await supabase
+    .from("topics")
+    .select("id, title, status, sutradhar_id")
+    .in("status", ["approved", "active", "mature"])
+    .order("title", { ascending: true });
 
   return { data, error: dbError?.message || null };
 }
@@ -140,33 +158,90 @@ async function assertPreviousKeepsTopic(
   return null;
 }
 
+/**
+ * Approve a Sutradhar application.
+ * Pass an existing topicId, or "create_from_suggestion" to open their suggested topic.
+ */
 export async function approveSutradharApplication(
   applicationId: string,
   topicId: string
 ) {
-  const { supabase, error } = await requireAdmin();
+  const { supabase, error, userId } = await requireAdmin();
   if (error || !supabase) return { error };
-
-  const trimmedTopicId = topicId?.trim();
-  if (!trimmedTopicId) {
-    return { error: SUTRADHAR_RULES.topicRequired };
-  }
 
   const { data: app } = await supabase
     .from("sutradhar_applications")
-    .select("user_id")
+    .select(
+      "user_id, suggested_topic_title, suggested_central_question, suggested_description, suggested_topic_synthesis, suggested_rationale, subject_area"
+    )
     .eq("id", applicationId)
     .single();
 
   if (!app) return { error: "Application not found" };
 
-  const assignError = await applyTopicSutradharAssignment(
-    supabase,
-    trimmedTopicId,
-    app.user_id as string,
-    null
-  );
-  if (assignError) return { error: assignError };
+  const mode = topicId?.trim() ?? "";
+  let resolvedTopicId = mode === "create_from_suggestion" ? "" : mode;
+
+  if (!resolvedTopicId) {
+    const title = (app.suggested_topic_title as string | null)?.trim();
+    const question = (app.suggested_central_question as string | null)?.trim();
+    const description =
+      (app.suggested_description as string | null)?.trim() ||
+      (app.suggested_rationale as string | null)?.trim() ||
+      null;
+    const topicSynthesis =
+      (app.suggested_topic_synthesis as string | null)?.trim() ||
+      (app.subject_area as string | null)?.trim() ||
+      null;
+    if (!title || !question) {
+      return {
+        error:
+          "This application has no suggested topic. Assign an existing topic instead.",
+      };
+    }
+
+    const slug = generateSlug(title);
+    const { data: newTopic, error: topicError } = await supabase
+      .from("topics")
+      .insert({
+        title,
+        slug,
+        central_question: question,
+        description,
+        framing_note: topicSynthesis,
+        status: "approved",
+        sutradhar_id: app.user_id,
+        proposed_by_user_id: app.user_id,
+      })
+      .select("id")
+      .single();
+
+    if (topicError || !newTopic) {
+      return { error: topicError?.message ?? "Failed to create topic." };
+    }
+
+    await supabase.from("topic_roles").insert({
+      topic_id: newTopic.id,
+      user_id: app.user_id,
+      role: "sutradhar",
+    });
+
+    await supabase
+      .from("profiles")
+      .update({ global_role: "sutradhar" })
+      .eq("id", app.user_id)
+      .neq("global_role", "admin");
+
+    resolvedTopicId = newTopic.id as string;
+  } else {
+    const assignError = await applyTopicSutradharAssignment(
+      supabase,
+      resolvedTopicId,
+      app.user_id as string,
+      userId
+    );
+    if (assignError) return { error: assignError };
+  }
 
   const { error: updateError } = await supabase
     .from("sutradhar_applications")
@@ -175,6 +250,15 @@ export async function approveSutradharApplication(
 
   if (updateError) return { error: updateError.message };
 
+  await createNotification({
+    recipientId: app.user_id as string,
+    type: "application_decision",
+    title: "Sutradhar application approved",
+    body: "Your application was approved. Open Sutradhar Zone to begin curation.",
+    href: "/sutradhar/dashboard",
+    topicId: resolvedTopicId,
+  });
+
   return { error: null };
 }
 
@@ -182,10 +266,32 @@ export async function rejectSutradharApplication(applicationId: string, note: st
   const { supabase, error } = await requireAdmin();
   if (error || !supabase) return { error };
 
+  const { data: app } = await supabase
+    .from("sutradhar_applications")
+    .select("user_id")
+    .eq("id", applicationId)
+    .single();
+
   const { error: dbError } = await supabase
     .from("sutradhar_applications")
     .update({ status: "rejected", admin_note: note })
     .eq("id", applicationId);
+
+  if (!dbError && app?.user_id) {
+    await supabase
+      .from("profiles")
+      .update({ global_role: "user" })
+      .eq("id", app.user_id)
+      .eq("global_role", "pending_sutradhar");
+
+    await createNotification({
+      recipientId: app.user_id as string,
+      type: "application_decision",
+      title: "Sutradhar application update",
+      body: note.trim() || "Your Sutradhar application was not approved.",
+      href: "/profile/apply-sutradhar",
+    });
+  }
 
   return { error: dbError?.message || null };
 }
@@ -196,7 +302,9 @@ export async function getPendingTopicApplications() {
 
   const { data, error: dbError } = await supabase
     .from("topic_applications")
-    .select("*, profiles:proposed_by_user_id(name, email)")
+    .select(
+      "*, profiles:proposed_by_user_id(name, email), requested:requested_sutradhar_id(id, name, email)"
+    )
     .eq("status", "pending")
     .order("created_at", { ascending: false });
 
@@ -207,10 +315,28 @@ export async function rejectTopicApplication(applicationId: string, note: string
   const { supabase, error } = await requireAdmin();
   if (error || !supabase) return { error };
 
+  const { data: app } = await supabase
+    .from("topic_applications")
+    .select("proposed_by_user_id, title")
+    .eq("id", applicationId)
+    .single();
+
   const { error: dbError } = await supabase
     .from("topic_applications")
     .update({ status: "rejected", admin_note: note })
     .eq("id", applicationId);
+
+  if (!dbError && app?.proposed_by_user_id) {
+    await createNotification({
+      recipientId: app.proposed_by_user_id as string,
+      type: "application_decision",
+      title: "Topic proposal update",
+      body:
+        note.trim() ||
+        `Your topic proposal “${app.title as string}” was not approved.`,
+      href: "/topics/propose",
+    });
+  }
 
   return { error: dbError?.message || null };
 }
@@ -459,9 +585,30 @@ export async function sendSutradharInvitation(payload: {
       .eq("token", inviteToken);
 
     alreadyPromoted = true;
+
+    await createNotification({
+      recipientId: existingProfile.id as string,
+      type: "sutradhar_invite",
+      title: `You are now Sutradhar of “${topicTitle}”`,
+      body: whyYou,
+      href: "/sutradhar/dashboard",
+      topicId,
+      actorId: userId,
+    });
   }
 
   if (!isEmailConfigured()) {
+    // In-app notify already sent for existing accounts; email still required for new users
+    if (alreadyPromoted) {
+      return {
+        error: null,
+        data: {
+          message: `Existing account promoted to Sutradhar of this topic. Email was not sent (SMTP not configured).`,
+          emailId: null,
+          signupUrl: null,
+        },
+      };
+    }
     return {
       error:
         "Email is not configured. Set BREVO_SMTP_USER and BREVO_SMTP_PASS in the environment.",
@@ -642,6 +789,19 @@ export async function sendDrashtaInvitation(payload: {
     roleAssigned = true;
   }
 
+  if (existingProfile?.id) {
+    await createNotification({
+      recipientId: existingProfile.id as string,
+      type: "drashta_invite",
+      title: `Invited as Drashta on “${topic.title as string}”`,
+      body: whyYou,
+      href: `/topics/${topic.slug as string}`,
+      topicId,
+      actorId: userId,
+      metadata: suggestedLens ? { suggestedLens } : {},
+    });
+  }
+
   try {
     const { messageId } = await sendEmail({
       to: recipientEmail,
@@ -663,6 +823,17 @@ export async function sendDrashtaInvitation(payload: {
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to send invitation.";
+    // Still succeeded in-app for existing users
+    if (existingProfile?.id) {
+      return {
+        error: null,
+        data: {
+          message: `In-app notification sent to ${recipientEmail}; email failed: ${message}`,
+          emailId: null,
+          roleAssigned,
+        },
+      };
+    }
     return { error: message, data: null };
   }
 }

@@ -5,13 +5,16 @@ import { usePreferences } from "@/components/providers/preferences-provider";
 import { t } from "@/lib/i18n";
 
 interface NavLinksProps {
-  showDashboard: boolean;
+  showMyDashboard: boolean;
+  showSutradharZone: boolean;
   showAdmin: boolean;
-  isLoggedIn: boolean;
-  userName: string | null;
 }
 
-export function NavLinks({ showDashboard, showAdmin, isLoggedIn, userName }: NavLinksProps) {
+export function NavLinks({
+  showMyDashboard,
+  showSutradharZone,
+  showAdmin,
+}: NavLinksProps) {
   const { locale } = usePreferences();
 
   return (
@@ -34,12 +37,20 @@ export function NavLinks({ showDashboard, showAdmin, isLoggedIn, userName }: Nav
       >
         {t(locale, "nav.propose")}
       </Link>
-      {showDashboard && (
+      {showMyDashboard && (
+        <Link
+          href="/dashboard"
+          className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
+        >
+          {t(locale, "nav.dashboard")}
+        </Link>
+      )}
+      {showSutradharZone && (
         <Link
           href="/sutradhar/dashboard"
           className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
         >
-          {t(locale, "nav.dashboard")}
+          {t(locale, "nav.sutradharZone")}
         </Link>
       )}
       {showAdmin && (

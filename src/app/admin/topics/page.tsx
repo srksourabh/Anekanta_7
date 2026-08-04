@@ -15,6 +15,7 @@ export default async function AdminTopicsPage() {
 
   const pending = pendingResult.data || [];
   const suggestions = suggestionsResult.data || [];
+  const candidates = managedResult.candidates || [];
   const nonPendingSuggestions = suggestions.filter(
     (s: { status: string }) => s.status !== "pending"
   );
@@ -22,9 +23,9 @@ export default async function AdminTopicsPage() {
   return (
     <div>
       <h1 className="font-serif text-3xl font-semibold">Topics</h1>
-      <p className="mt-2 text-sm text-warm-grey">
-        All topics including archive — performance, lens inclinations, and
-        Sutradhar (moderator) assignment.
+      <p className="mt-2 text-sm text-warm-grey max-w-prose">
+        Drashta suggestions land here for every admin. Pick one up, assign a
+        Sutradhar, and approve — or reject with a note.
       </p>
 
       {(pendingResult.error ||
@@ -39,25 +40,26 @@ export default async function AdminTopicsPage() {
 
       <section className="mt-10">
         <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
-          All topics
+          Pending suggestions
+          {pending.length > 0 ? ` (${pending.length})` : ""}
         </h2>
-        <TopicAssignments
-          topics={managedResult.data || []}
-          candidates={managedResult.candidates || []}
-        />
+        <TopicApprovals applications={pending} candidates={candidates} />
       </section>
 
       <section className="mt-14">
         <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
-          Pending suggestions
+          All topics
         </h2>
-        <TopicApprovals applications={pending} />
+        <TopicAssignments
+          topics={managedResult.data || []}
+          candidates={candidates}
+        />
       </section>
 
       {nonPendingSuggestions.length > 0 && (
         <section className="mt-12">
           <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
-            All topic suggestions
+            Past suggestions
           </h2>
           <div className="mt-4 space-y-0">
             {nonPendingSuggestions.map(

@@ -13,12 +13,14 @@ import type { LensType } from "@/lib/types/lenses";
 import type { ModerationEvent } from "@/lib/actions/moderation";
 import {
   DETAIL_PAPER_SECTION_KEYS,
-  SECTION_LABELS,
   emptySections,
+  getSectionLabel,
   sectionsFromJson,
   type DetailPaperSections,
 } from "@/lib/writings/detail-paper-sections";
 import { RichTextEditor } from "@/components/editor/rich-text-editor";
+import { usePreferences } from "@/components/providers/preferences-provider";
+import { t } from "@/lib/i18n";
 
 interface CurateStatementProps {
   statementId: string;
@@ -48,6 +50,7 @@ export function CurateStatement({
   writingSections = null,
 }: CurateStatementProps) {
   const router = useRouter();
+  const { locale } = usePreferences();
   const [isPending, startTransition] = useTransition();
   const [hideReason, setHideReason] = useState("");
   const [showHideInput, setShowHideInput] = useState(false);
@@ -59,6 +62,12 @@ export function CurateStatement({
   const [sectionsDraft, setSectionsDraft] = useState<DetailPaperSections>(
     writingSections ?? emptySections()
   );
+
+  function sectionLabel(key: (typeof DETAIL_PAPER_SECTION_KEYS)[number]) {
+    const fromI18n = t(locale, `detailPaper.sections.${key}`);
+    if (fromI18n !== `detailPaper.sections.${key}`) return fromI18n;
+    return getSectionLabel(key, locale === "bn" ? "bn" : "en");
+  }
 
   function handleFeatureToggle() {
     setError(null);
@@ -206,15 +215,15 @@ export function CurateStatement({
           {DETAIL_PAPER_SECTION_KEYS.map((key) => (
             <div key={key}>
               <span className="text-xs uppercase tracking-[0.15em] text-warm-grey block mb-2">
-                {SECTION_LABELS[key]}
+                {sectionLabel(key)}
               </span>
               <RichTextEditor
                 content={sectionsDraft[key] || "<p></p>"}
                 onChange={(html) =>
                   setSectionsDraft((prev) => ({ ...prev, [key]: html }))
                 }
-                placeholder={`${SECTION_LABELS[key]}…`}
-                aria-label={SECTION_LABELS[key]}
+                placeholder={`${sectionLabel(key)}…`}
+                aria-label={sectionLabel(key)}
               />
             </div>
           ))}

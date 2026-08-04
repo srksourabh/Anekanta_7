@@ -13,10 +13,11 @@ import { usePreferences } from "@/components/providers/preferences-provider";
 import { t } from "@/lib/i18n";
 import {
   DETAIL_PAPER_SECTION_KEYS,
-  SECTION_LABELS,
   composeSectionsHtml,
   emptySections,
+  getSectionLabel,
   hasSectionContent,
+  type DetailPaperSectionKey,
   type DetailPaperSections,
 } from "@/lib/writings/detail-paper-sections";
 
@@ -88,7 +89,10 @@ export function DetailPaperForm({
     formState.status === "translating" ||
     formState.status === "uploading";
 
-  const composedSource = useMemo(() => composeSectionsHtml(sections), [sections]);
+  const composedSource = useMemo(
+    () => composeSectionsHtml(sections, language),
+    [sections, language]
+  );
 
   const translateButtonLabel = useMemo(
     () =>
@@ -97,6 +101,12 @@ export function DetailPaperForm({
         : t(locale, "detailPaper.translateToEn"),
     [locale, targetLanguage]
   );
+
+  function sectionLabel(key: DetailPaperSectionKey) {
+    const fromI18n = t(locale, `detailPaper.sections.${key}`);
+    if (fromI18n !== `detailPaper.sections.${key}`) return fromI18n;
+    return getSectionLabel(key, locale === "bn" ? "bn" : "en");
+  }
 
   function updateSection(key: keyof DetailPaperSections, html: string) {
     setSections((prev) => ({ ...prev, [key]: html }));
@@ -109,14 +119,21 @@ export function DetailPaperForm({
     }
 
     setFormState({ status: "translating" });
-    const result = await translateText(composedSource, language, targetLanguage);
 
-    if (result.error) {
-      setFormState({ status: "error", message: result.error });
-      return;
+    // Translate section bodies only, then compose with target-language static labels
+    const translatedSections = emptySections();
+    for (const key of DETAIL_PAPER_SECTION_KEYS) {
+      const body = sections[key]?.trim();
+      if (!body || body === "<p></p>") continue;
+      const result = await translateText(body, language, targetLanguage);
+      if (result.error) {
+        setFormState({ status: "error", message: result.error });
+        return;
+      }
+      translatedSections[key] = result.translated;
     }
 
-    setTranslatedBody(result.translated);
+    setTranslatedBody(composeSectionsHtml(translatedSections, targetLanguage));
     setIsAutoTranslated(true);
     setFormState({ status: "success", message: t(locale, "detailPaper.translateSuccess") });
   }
@@ -354,13 +371,13 @@ export function DetailPaperForm({
           DETAIL_PAPER_SECTION_KEYS.map((key) => (
             <div key={key} className="mb-8">
               <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-3">
-                {SECTION_LABELS[key]}
+                {sectionLabel(key)}
               </span>
               <RichTextEditor
                 content={sections[key] || "<p></p>"}
                 onChange={(html) => updateSection(key, html)}
-                placeholder={`${SECTION_LABELS[key]}…`}
-                aria-label={SECTION_LABELS[key]}
+                placeholder={`${sectionLabel(key)}…`}
+                aria-label={sectionLabel(key)}
               />
             </div>
           ))}

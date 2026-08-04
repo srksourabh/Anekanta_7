@@ -4,7 +4,10 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { submitTopicProposal } from "@/lib/actions/topics";
+import {
+  lookupProfileByEmail,
+  submitTopicProposal,
+} from "@/lib/actions/topics";
 
 type FormState =
   | { status: "idle" }
@@ -12,9 +15,26 @@ type FormState =
   | { status: "success" }
   | { status: "error"; message: string };
 
+type SutradharMode = "none" | "self" | "other";
+
 export function ProposeForm() {
-  const [wantsToBeSutradhar, setWantsToBeSutradhar] = useState(false);
+  const [sutradharMode, setSutradharMode] = useState<SutradharMode>("none");
+  const [suggestedEmail, setSuggestedEmail] = useState("");
+  const [suggestedName, setSuggestedName] = useState<string | null>(null);
+  const [lookupError, setLookupError] = useState("");
   const [formState, setFormState] = useState<FormState>({ status: "idle" });
+
+  async function resolveSuggestedEmail() {
+    setLookupError("");
+    setSuggestedName(null);
+    if (!suggestedEmail.trim()) return;
+    const result = await lookupProfileByEmail(suggestedEmail);
+    if (result.error || !result.data) {
+      setLookupError(result.error ?? "Member not found.");
+      return;
+    }
+    setSuggestedName(result.data.name);
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,7 +42,10 @@ export function ProposeForm() {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
-    formData.set("wants_to_be_sutradhar", wantsToBeSutradhar ? "true" : "false");
+    formData.set("sutradhar_mode", sutradharMode);
+    if (sutradharMode === "other") {
+      formData.set("suggested_sutradhar_email", suggestedEmail);
+    }
 
     const result = await submitTopicProposal(formData);
 
@@ -41,8 +64,8 @@ export function ProposeForm() {
           Proposal Received
         </span>
         <p className="text-charcoal text-base leading-relaxed">
-          Your topic proposal has been submitted. The Anekanta team will review it
-          and reach out if it is selected for a dialogue.
+          Your topic suggestion has been sent to all admins. One of them will
+          assign a Sutradhar and approve it if selected for a dialogue.
         </p>
       </div>
     );
@@ -72,12 +95,31 @@ export function ProposeForm() {
       />
 
       <Textarea
-        id="rationale"
-        name="rationale"
-        label="Rationale"
-        placeholder="Why is this question important now? What makes it suitable for multi-lens dialogue?"
+        id="description"
+        name="description"
+        label="Topic Description"
+        placeholder="Describe the topic: context, stakes, and what the dialogue will explore."
         rows={5}
         required
+        disabled={isSubmitting}
+      />
+
+      <Textarea
+        id="topic_synthesis"
+        name="topic_synthesis"
+        label="Topic Synthesis"
+        placeholder="A few lines that orient readers before they choose a lens in the Anekanta framework."
+        rows={3}
+        required
+        disabled={isSubmitting}
+      />
+
+      <Textarea
+        id="rationale"
+        name="rationale"
+        label="Why now (optional)"
+        placeholder="Why is this question important to open now?"
+        rows={3}
         disabled={isSubmitting}
       />
 
@@ -89,23 +131,54 @@ export function ProposeForm() {
         disabled={isSubmitting}
       />
 
-      {/* Sutradhar checkbox */}
-      <div>
-        <label className="flex items-start gap-3 cursor-pointer group">
-          <input
-            type="checkbox"
-            checked={wantsToBeSutradhar}
-            onChange={(e) => setWantsToBeSutradhar(e.target.checked)}
-            disabled={isSubmitting}
-            className="mt-1 w-4 h-4 border border-warm-grey bg-transparent accent-teal cursor-pointer"
-          />
-          <span className="text-sm text-charcoal leading-relaxed">
-            I would like to be the Sutradhar (curator) for this topic
-          </span>
-        </label>
+      <div className="border-t border-charcoal/10 pt-8">
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey mb-4">
+          Suggest a Sutradhar (optional)
+        </p>
+        <div className="flex flex-col gap-3">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="radio"
+              name="sutradhar_choice"
+              checked={sutradharMode === "none"}
+              onChange={() => setSutradharMode("none")}
+              disabled={isSubmitting}
+              className="mt-1 accent-teal"
+            />
+            <span className="text-sm text-charcoal">
+              No suggestion — let admins assign a Sutradhar
+            </span>
+          </label>
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="radio"
+              name="sutradhar_choice"
+              checked={sutradharMode === "self"}
+              onChange={() => setSutradharMode("self")}
+              disabled={isSubmitting}
+              className="mt-1 accent-teal"
+            />
+            <span className="text-sm text-charcoal">
+              I would like to be the Sutradhar for this topic
+            </span>
+          </label>
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="radio"
+              name="sutradhar_choice"
+              checked={sutradharMode === "other"}
+              onChange={() => setSutradharMode("other")}
+              disabled={isSubmitting}
+              className="mt-1 accent-teal"
+            />
+            <span className="text-sm text-charcoal">
+              Suggest someone else as Sutradhar
+            </span>
+          </label>
+        </div>
       </div>
 
-      {wantsToBeSutradhar && (
+      {sutradharMode === "self" && (
         <Textarea
           id="sutradhar_motivation"
           name="sutradhar_motivation"
@@ -114,6 +187,35 @@ export function ProposeForm() {
           rows={4}
           disabled={isSubmitting}
         />
+      )}
+
+      {sutradharMode === "other" && (
+        <div>
+          <Input
+            id="suggested_sutradhar_email"
+            name="suggested_sutradhar_email"
+            label="Suggested Sutradhar email"
+            type="email"
+            placeholder="member@example.com"
+            value={suggestedEmail}
+            onChange={(e) => {
+              setSuggestedEmail(e.target.value);
+              setSuggestedName(null);
+              setLookupError("");
+            }}
+            onBlur={() => {
+              void resolveSuggestedEmail();
+            }}
+            required
+            disabled={isSubmitting}
+          />
+          {suggestedName && (
+            <p className="mt-2 text-xs text-teal">Found: {suggestedName}</p>
+          )}
+          {lookupError && (
+            <p className="mt-2 text-xs text-red-700">{lookupError}</p>
+          )}
+        </div>
       )}
 
       {formState.status === "error" && (

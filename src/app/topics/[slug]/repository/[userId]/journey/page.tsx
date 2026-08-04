@@ -166,7 +166,7 @@ export default async function JourneyPage({ params }: PageProps) {
                   </span>
                 </div>
 
-                <p className="text-base text-charcoal leading-relaxed mb-3 max-w-[65ch]">
+                <p className="content-font text-base text-charcoal leading-relaxed mb-3 max-w-[65ch]">
                   {entry.short_text}
                 </p>
 

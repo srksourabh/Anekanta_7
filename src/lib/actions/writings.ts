@@ -12,6 +12,7 @@ import {
   type DetailPaperSections,
 } from "@/lib/writings/detail-paper-sections";
 import { notifySutradharOfContribution } from "@/lib/email/contribution-notify";
+import { createNotification } from "@/lib/actions/notifications";
 
 // ---------------------------------------------------------------------------
 // Shared return shapes
@@ -456,7 +457,7 @@ export async function saveDetailPaper(payload: DetailPaperPayload): Promise<{
   const composedBody =
     file_url && (content_format === "pdf" || content_format === "docx")
       ? `<p><a href="${file_url}" target="_blank" rel="noopener">View uploaded ${content_format.toUpperCase()}</a></p>`
-      : composeSectionsHtml(sectionData);
+      : composeSectionsHtml(sectionData, source_language === "bn" ? "bn" : "en");
   const trimmedBody = body_text?.trim() || composedBody;
 
   if (!topic_id || !lens_type_id || !trimmedNote || !trimmedTitle) {
@@ -499,7 +500,7 @@ export async function saveDetailPaper(payload: DetailPaperPayload): Promise<{
     const textToModerate = [
       trimmedNote,
       trimmedTitle,
-      file_url ? `Uploaded ${content_format} document` : composePlainText(sectionData),
+      file_url ? `Uploaded ${content_format} document` : composePlainText(sectionData, source_language === "bn" ? "bn" : "en"),
     ]
       .filter(Boolean)
       .join("\n\n");
@@ -708,6 +709,16 @@ export async function saveDetailPaper(payload: DetailPaperPayload): Promise<{
         .eq("id", topicMeta.sutradhar_id)
         .single();
 
+      await createNotification({
+        recipientId: topicMeta.sutradhar_id as string,
+        type: "contribution_new",
+        title: `New Detail Paper on “${topicMeta.title as string}”`,
+        body: `${(profile?.name as string) || "A contributor"} · ${(lensRow?.name_en as string) || "Lens"}: ${trimmedNote.slice(0, 160)}`,
+        href: `/topics/${topicMeta.slug as string}`,
+        topicId: topic_id,
+        actorId: userData.user.id,
+      });
+
       if (sutradhar?.email) {
         const appUrl =
           process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "https://anekanta.org";
@@ -837,7 +848,13 @@ export async function sutradharEditWriting(payload: {
   const supabase = await createClient();
   const trimmedTitle = payload.title.trim();
   const sectionData = payload.sections;
-  const composedBody = composeSectionsHtml(sectionData);
+  const { data: existingWriting } = await supabase
+    .from("drashta_writings")
+    .select("language")
+    .eq("id", payload.writingId)
+    .single();
+  const labelLocale = existingWriting?.language === "bn" ? "bn" : "en";
+  const composedBody = composeSectionsHtml(sectionData, labelLocale);
 
   if (!trimmedTitle) {
     return { data: null, error: "Title is required." };

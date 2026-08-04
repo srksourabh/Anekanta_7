@@ -5,6 +5,7 @@ import { canEditStatement } from "@/lib/types/roles";
 import type { TopicStatus, StatementStatus } from "@/lib/types/roles";
 import { moderateContributionText } from "@/lib/moderation/content-check";
 import { notifySutradharOfContribution } from "@/lib/email/contribution-notify";
+import { createNotification } from "@/lib/actions/notifications";
 
 // ---------------------------------------------------------------------------
 // Shared return shapes
@@ -29,7 +30,8 @@ async function notifySutradharNewContribution(
   topicId: string,
   contributorName: string,
   lensTypeId: number,
-  shortText: string
+  shortText: string,
+  actorId: string
 ): Promise<void> {
   const supabase = await createClient();
   const { data: topic } = await supabase
@@ -45,6 +47,18 @@ async function notifySutradharNewContribution(
     supabase.from("lens_types").select("name_en").eq("id", lensTypeId).single(),
   ]);
 
+  const lensName = (lens?.name_en as string) || "Lens";
+
+  await createNotification({
+    recipientId: topic.sutradhar_id as string,
+    type: "contribution_new",
+    title: `New contribution on “${topic.title as string}”`,
+    body: `${contributorName} · ${lensName}: ${shortText.slice(0, 160)}`,
+    href: `/topics/${topic.slug as string}`,
+    topicId,
+    actorId,
+  });
+
   if (!sutradhar?.email) return;
 
   const appUrl =
@@ -56,7 +70,7 @@ async function notifySutradharNewContribution(
     contributorName,
     topicTitle: topic.title as string,
     topicSlug: topic.slug as string,
-    lensName: (lens?.name_en as string) || "Lens",
+    lensName,
     shortText,
     appUrl,
   });
@@ -167,7 +181,8 @@ export async function submitStatement(formData: FormData): Promise<{
     topic_id,
     (profile?.name as string) || "A contributor",
     lens_type_id,
-    short_text
+    short_text,
+    userData.user.id
   );
 
   return { data: { id: newStatement.id as string }, error: null };
@@ -416,7 +431,7 @@ export async function toggleFeatured(statementId: string): Promise<{
   // Fetch statement to get its topic
   const { data: stmt, error: stmtError } = await supabase
     .from("statements")
-    .select("id, topic_id, is_featured")
+    .select("id, topic_id, is_featured, author_id")
     .eq("id", statementId)
     .single();
 
@@ -427,7 +442,7 @@ export async function toggleFeatured(statementId: string): Promise<{
   // Verify caller is the Sutradhar of that topic
   const { data: topicRow } = await supabase
     .from("topics")
-    .select("sutradhar_id")
+    .select("sutradhar_id, title, slug")
     .eq("id", stmt.topic_id)
     .single();
 
@@ -455,6 +470,22 @@ export async function toggleFeatured(statementId: string): Promise<{
     action: newFeatured ? "feature" : "unfeature",
   });
 
+  if (stmt.author_id) {
+    await createNotification({
+      recipientId: stmt.author_id as string,
+      type: "moderation_action",
+      title: newFeatured
+        ? `Your contribution was featured on “${topicRow.title as string}”`
+        : `Feature removed on “${topicRow.title as string}”`,
+      body: newFeatured
+        ? "The Sutradhar highlighted your statement."
+        : "Your statement is no longer featured.",
+      href: `/topics/${topicRow.slug as string}?statement=${statementId}`,
+      topicId: stmt.topic_id as string,
+      actorId: userData.user.id,
+    });
+  }
+
   return { data: { is_featured: newFeatured }, error: null };
 }
 
@@ -475,7 +506,7 @@ export async function moveStatement(
 
   const { data: stmt, error: stmtError } = await supabase
     .from("statements")
-    .select("id, topic_id, lens_type_id")
+    .select("id, topic_id, lens_type_id, author_id")
     .eq("id", statementId)
     .single();
 
@@ -486,7 +517,7 @@ export async function moveStatement(
   // Verify caller is the Sutradhar
   const { data: topicRow } = await supabase
     .from("topics")
-    .select("sutradhar_id")
+    .select("sutradhar_id, title, slug")
     .eq("id", stmt.topic_id)
     .single();
 
@@ -514,6 +545,18 @@ export async function moveStatement(
     reason: `Moved from lens ${stmt.lens_type_id} to lens ${newLensId}`,
   });
 
+  if (stmt.author_id) {
+    await createNotification({
+      recipientId: stmt.author_id as string,
+      type: "moderation_action",
+      title: `Your contribution was moved on “${topicRow.title as string}”`,
+      body: "The Sutradhar relocated your statement to a different lens.",
+      href: `/topics/${topicRow.slug as string}?statement=${statementId}`,
+      topicId: stmt.topic_id as string,
+      actorId: userData.user.id,
+    });
+  }
+
   return { data: { id: updated.id as string }, error: null };
 }
 
@@ -535,7 +578,7 @@ export async function setStatementVisibility(
 
   const { data: stmt, error: stmtError } = await supabase
     .from("statements")
-    .select("id, topic_id")
+    .select("id, topic_id, author_id")
     .eq("id", statementId)
     .single();
 
@@ -546,7 +589,7 @@ export async function setStatementVisibility(
   // Verify caller is the Sutradhar
   const { data: topicRow } = await supabase
     .from("topics")
-    .select("sutradhar_id")
+    .select("sutradhar_id, title, slug")
     .eq("id", stmt.topic_id)
     .single();
 
@@ -575,6 +618,20 @@ export async function setStatementVisibility(
     action: visible ? "unhide" : "hide",
     reason,
   });
+
+  if (stmt.author_id) {
+    await createNotification({
+      recipientId: stmt.author_id as string,
+      type: "moderation_action",
+      title: visible
+        ? `Your contribution is visible again on “${topicRow.title as string}”`
+        : `Your contribution was hidden on “${topicRow.title as string}”`,
+      body: reason.trim() || undefined,
+      href: `/topics/${topicRow.slug as string}`,
+      topicId: stmt.topic_id as string,
+      actorId: userData.user.id,
+    });
+  }
 
   return { data: { id: updated.id as string }, error: null };
 }

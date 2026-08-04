@@ -4,6 +4,7 @@ import Link from "next/link";
 
 const navItems = [
   { href: "/admin", label: "Dashboard" },
+  { href: "/admin/applications", label: "Sutradhars" },
   { href: "/admin/users", label: "Users" },
   { href: "/admin/topics", label: "Topics" },
   { href: "/admin/moderation", label: "Moderation" },

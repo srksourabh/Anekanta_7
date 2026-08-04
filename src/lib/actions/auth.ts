@@ -18,20 +18,7 @@ export async function signInWithEmail(formData: FormData) {
 
   await claimSutradharInvitation(inviteToken);
 
-  const { data: userData } = await supabase.auth.getUser();
-  if (userData.user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("global_role")
-      .eq("id", userData.user.id)
-      .single();
-
-    if (profile?.global_role === "sutradhar" || profile?.global_role === "admin") {
-      redirect("/sutradhar/dashboard");
-    }
-  }
-
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function signUpWithEmail(formData: FormData) {
@@ -60,20 +47,7 @@ export async function signUpWithEmail(formData: FormData) {
     await new Promise((r) => setTimeout(r, 300));
   }
 
-  const { data: userData } = await supabase.auth.getUser();
-  if (userData.user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("global_role")
-      .eq("id", userData.user.id)
-      .single();
-
-    if (profile?.global_role === "sutradhar" || profile?.global_role === "admin") {
-      redirect("/sutradhar/dashboard");
-    }
-  }
-
-  redirect("/profile");
+  redirect("/dashboard");
 }
 
 export async function signInWithGoogle() {

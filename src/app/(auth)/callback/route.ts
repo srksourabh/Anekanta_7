@@ -19,25 +19,8 @@ export async function GET(request: NextRequest) {
         return NextResponse.redirect(new URL(next, origin));
       }
 
-      const { data: userData } = await supabase.auth.getUser();
-      if (userData.user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("global_role")
-          .eq("id", userData.user.id)
-          .single();
-
-        const role = profile?.global_role as string | undefined;
-
-        if (role === "admin") {
-          return NextResponse.redirect(new URL("/admin", origin));
-        }
-        if (role === "sutradhar") {
-          return NextResponse.redirect(new URL("/sutradhar/dashboard", origin));
-        }
-      }
-
-      return NextResponse.redirect(new URL("/profile", origin));
+      // All roles land on Drashta Dashboard; Zone links remain in nav
+      return NextResponse.redirect(new URL("/dashboard", origin));
     }
   }
 

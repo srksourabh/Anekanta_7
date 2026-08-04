@@ -6,10 +6,13 @@ import { Logo } from "@/components/ui/logo";
 import { HeaderControls } from "./header-controls";
 import { NavLinks, AuthLink } from "./nav-links";
 import MobileMenu from "./mobile-menu";
+import { FloatingNavShell } from "./floating-nav-shell";
+import { NotificationBell } from "./notification-bell";
 
 export default async function Navbar() {
   let isLoggedIn = false;
-  let showDashboard = false;
+  let showMyDashboard = false;
+  let showSutradharZone = false;
   let showAdmin = false;
   let userName: string | null = null;
 
@@ -19,6 +22,7 @@ export default async function Navbar() {
 
     if (userData.user) {
       isLoggedIn = true;
+      showMyDashboard = true;
 
       const { data: profile } = await supabase
         .from("profiles")
@@ -29,7 +33,7 @@ export default async function Navbar() {
       if (profile) {
         userName = profile.name as string;
         const role = profile.global_role as GlobalRole;
-        showDashboard = isSutradhar(role);
+        showSutradharZone = isSutradhar(role);
         showAdmin = canAccessAdminPanel(role);
       }
     }
@@ -38,29 +42,31 @@ export default async function Navbar() {
   }
 
   return (
-    <header className="h-16 border-b border-charcoal/10">
-      <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between px-6 md:px-8 lg:px-16">
-        <Link href="/" className="transition-opacity duration-300 hover:opacity-80">
-          <Logo variant="full" size={30} />
-        </Link>
+    <FloatingNavShell>
+      <Link href="/" className="transition-opacity duration-300 hover:opacity-80 shrink-0">
+        <Logo variant="full" size={28} />
+      </Link>
 
-        <nav className="hidden items-center gap-8 md:flex">
-          <NavLinks
-            showDashboard={showDashboard}
-            showAdmin={showAdmin}
-            isLoggedIn={isLoggedIn}
-            userName={userName}
-          />
-          <HeaderControls />
-          <AuthLink isLoggedIn={isLoggedIn} userName={userName} />
-        </nav>
+      <nav className="hidden items-center gap-6 lg:gap-8 md:flex">
+        <NavLinks
+          showMyDashboard={showMyDashboard}
+          showSutradharZone={showSutradharZone}
+          showAdmin={showAdmin}
+        />
+        <HeaderControls />
+        {isLoggedIn && <NotificationBell />}
+        <AuthLink isLoggedIn={isLoggedIn} userName={userName} />
+      </nav>
 
+      <div className="flex items-center gap-2 md:hidden">
+        {isLoggedIn && <NotificationBell />}
         <MobileMenu
           isLoggedIn={isLoggedIn}
-          showDashboard={showDashboard}
+          showMyDashboard={showMyDashboard}
+          showSutradharZone={showSutradharZone}
           showAdmin={showAdmin}
         />
       </div>
-    </header>
+    </FloatingNavShell>
   );
 }

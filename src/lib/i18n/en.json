@@ -5,7 +5,8 @@
     "profile": "Profile",
     "signIn": "Sign In",
     "dashboard": "Dashboard",
-    "admin": "Admin",
+    "sutradharZone": "Sutradhar Zone",
+    "admin": "Admin Zone",
     "becomeSutradhar": "Become a Sutradhar"
   },
   "home": {
@@ -46,8 +47,12 @@
     "timeRemaining": "Time remaining",
     "contributors": "Contributors",
     "comprehensiveDocument": "Comprehensive document available",
-    "sutradharNote": "Sutradhar's Note",
+    "sutradharNote": "Sutradhar",
+    "description": "Topic description",
+    "topicSynthesis": "Topic synthesis",
+    "topicSynthesisHint": "Use this brief to choose which lens of the Anekanta framework fits your perspective.",
     "synthesis": "Synthesis",
+    "closingSynthesis": "Closing synthesis",
     "noActiveTopics": "No active topics at this time.",
     "noArchivedTopics": "No archived topics yet.",
     "home": "Home",
@@ -149,7 +154,20 @@
     "uploadingDocument": "Uploading…",
     "uploadSuccess": "Document uploaded.",
     "viewUploadedFile": "View uploaded file",
-    "orWriteInEditor": "Or write in the section editor below"
+    "orWriteInEditor": "Or write in the section editor below",
+    "backToRepository": "Back to repository",
+    "noTranslation": "No translation saved for this paper yet.",
+    "editPaper": "Edit Detail Paper",
+    "draft": "Draft",
+    "sections": {
+      "introduction": "Introduction",
+      "position": "Position",
+      "argument": "Argument",
+      "evidence": "Evidence",
+      "counterpoints": "Counterpoints",
+      "conclusion": "Conclusion",
+      "references": "References"
+    }
   },
   "footer": {
     "tagline": "Structured dialogue across seven viewpoints",

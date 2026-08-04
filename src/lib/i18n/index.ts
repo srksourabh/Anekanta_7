@@ -1,12 +1,11 @@
 import en from "./en.json";
-import hi from "./hi.json";
 import bn from "./bn.json";
 
-export type Locale = "en" | "hi" | "bn";
+export type Locale = "en" | "bn";
 
-export const LOCALES: Locale[] = ["en", "hi", "bn"];
+export const LOCALES: Locale[] = ["en", "bn"];
 
-const messages: Record<Locale, typeof en> = { en, hi, bn };
+const messages: Record<Locale, typeof en> = { en, bn };
 
 export function t(locale: Locale, key: string): string {
   const keys = key.split(".");
@@ -32,9 +31,10 @@ export function t(locale: Locale, key: string): string {
 }
 
 export function getLocale(preference?: string): Locale {
-  if (preference === "bn" || preference === "hi" || preference === "en") {
+  if (preference === "bn" || preference === "en") {
     return preference;
   }
+  // Former Hindi preference falls back to English
   return "en";
 }
 
@@ -45,6 +45,5 @@ export function nextLocale(current: Locale): Locale {
 
 export function localeLangAttr(locale: Locale): string {
   if (locale === "bn") return "bn";
-  if (locale === "hi") return "hi";
   return "en";
 }

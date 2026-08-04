@@ -5,7 +5,8 @@
     "profile": "প্রোফাইল",
     "signIn": "সাইন ইন",
     "dashboard": "ড্যাশবোর্ড",
-    "admin": "অ্যাডমিন",
+    "sutradharZone": "সূত্রধর অঞ্চল",
+    "admin": "অ্যাডমিন অঞ্চল",
     "becomeSutradhar": "সূত্রধর হন"
   },
   "home": {
@@ -46,8 +47,12 @@
     "timeRemaining": "অবশিষ্ট সময়",
     "contributors": "অবদানকারী",
     "comprehensiveDocument": "বিস্তৃত দলিল উপলব্ধ",
-    "sutradharNote": "সূত্রধরের নোট",
+    "sutradharNote": "সূত্রধর",
+    "description": "বিষয়ের বিবরণ",
+    "topicSynthesis": "বিষয় সংশ্লেষণ",
+    "topicSynthesisHint": "অনেকান্ত কাঠামোর কোন দৃষ্টিকোণ আপনার দৃষ্টিভঙ্গির সাথে মানানসই, তা বেছে নিতে এই সংক্ষিপ্ত নির্দেশনা ব্যবহার করুন।",
     "synthesis": "সংশ্লেষণ",
+    "closingSynthesis": "সমাপনী সংশ্লেষণ",
     "noActiveTopics": "এই মুহূর্তে কোনো সক্রিয় বিষয় নেই।",
     "noArchivedTopics": "এখনো কোনো সংরক্ষিত বিষয় নেই।",
     "home": "হোম",
@@ -149,7 +154,20 @@
     "uploadingDocument": "আপলোড হচ্ছে…",
     "uploadSuccess": "দলিল আপলোড হয়েছে।",
     "viewUploadedFile": "আপলোড করা ফাইল দেখুন",
-    "orWriteInEditor": "অথবা নিচের বিভাগ এডিটরে লিখুন"
+    "orWriteInEditor": "অথবা নিচের বিভাগ এডিটরে লিখুন",
+    "backToRepository": "রিপোজিটরিতে ফিরে যান",
+    "noTranslation": "এই প্রবন্ধের জন্য এখনো কোনো অনুবাদ সংরক্ষিত নেই।",
+    "editPaper": "বিস্তারিত প্রবন্ধ সম্পাদনা",
+    "draft": "খসড়া",
+    "sections": {
+      "introduction": "ভূমিকা",
+      "position": "অবস্থান",
+      "argument": "যুক্তি",
+      "evidence": "প্রমাণ",
+      "counterpoints": "প্রতিযুক্তি",
+      "conclusion": "উপসংহার",
+      "references": "তথ্যসূত্র"
+    }
   },
   "footer": {
     "tagline": "সাতটি দৃষ্টিভঙ্গি জুড়ে কাঠামোবদ্ধ সংলাপ",

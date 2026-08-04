@@ -59,8 +59,20 @@ export default async function AdminDashboard() {
       )}
 
       <div className="mt-8 flex flex-wrap gap-3 text-xs font-medium uppercase tracking-[0.2em]">
+        <Link
+          href="/admin/applications"
+          className="text-teal hover:text-charcoal"
+        >
+          Pending Sutradhars
+          {stats && stats.pendingSutradharApps > 0
+            ? ` (${stats.pendingSutradharApps})`
+            : ""}
+        </Link>
         <Link href="/admin/topics" className="text-teal hover:text-charcoal">
-          All topics &amp; moderators
+          Topic suggestions
+          {stats && stats.pendingTopicApps > 0
+            ? ` (${stats.pendingTopicApps})`
+            : ""}
         </Link>
         <Link href="/admin/moderation" className="text-teal hover:text-charcoal">
           Full moderation log

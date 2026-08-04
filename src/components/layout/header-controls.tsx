@@ -15,13 +15,11 @@ const FONT_SIZES = ["base", "lg", "xl"] as const;
 
 const LOCALE_LABEL: Record<Locale, string> = {
   en: "EN",
-  hi: "हिं",
   bn: "বাং",
 };
 
 const LOCALE_NAME: Record<Locale, string> = {
   en: "English",
-  hi: "Hindi",
   bn: "Bengali",
 };
 
@@ -93,7 +91,7 @@ export function HeaderControls() {
       <InstallPrompt />
 
       <div
-        className="flex items-center border border-charcoal/20 dark:border-alabaster/20 text-[11px] font-medium tracking-wide"
+        className="nav-chip flex items-center border border-charcoal/20 dark:border-alabaster/20 text-[11px] font-medium tracking-wide overflow-hidden"
         role="group"
         aria-label="Language"
       >
@@ -119,7 +117,7 @@ export function HeaderControls() {
       <button
         type="button"
         onClick={cycleTheme}
-        className="flex items-center gap-1 border border-charcoal/20 dark:border-alabaster/20 px-2 py-1 text-[11px] text-warm-grey dark:text-alabaster/60 transition-colors duration-200 hover:text-charcoal dark:hover:text-alabaster cursor-pointer"
+        className="nav-chip flex items-center gap-1 border border-charcoal/20 dark:border-alabaster/20 px-2 py-1 text-[11px] text-warm-grey dark:text-alabaster/60 transition-colors duration-200 hover:text-charcoal dark:hover:text-alabaster cursor-pointer"
         aria-label={`Theme: ${themeLabel}. Click to cycle.`}
         title={`Theme: ${themeLabel}`}
       >
@@ -129,15 +127,15 @@ export function HeaderControls() {
       <button
         type="button"
         onClick={cycleFontFamily}
-        className="flex items-center gap-1 border border-charcoal/20 dark:border-alabaster/20 px-2 py-1 text-[11px] text-warm-grey dark:text-alabaster/60 transition-colors duration-200 hover:text-charcoal dark:hover:text-alabaster cursor-pointer max-w-[9rem]"
-        aria-label={`Font: ${activeFontLabel}. Click to cycle.`}
-        title={`Font: ${activeFontLabel}`}
+        className="nav-chip flex items-center gap-1 border border-charcoal/20 dark:border-alabaster/20 px-2 py-1 text-[11px] text-warm-grey dark:text-alabaster/60 transition-colors duration-200 hover:text-charcoal dark:hover:text-alabaster cursor-pointer max-w-[9rem]"
+        aria-label={`Contribution font: ${activeFontLabel}. Click to cycle.`}
+        title={`Contribution font: ${activeFontLabel}`}
       >
         <Type size={12} />
         <span className="truncate">{activeFontLabel.split(" ")[0]}</span>
       </button>
 
-      <div className="flex items-center border border-charcoal/20 dark:border-alabaster/20">
+      <div className="nav-chip flex items-center border border-charcoal/20 dark:border-alabaster/20 overflow-hidden">
         <button
           onClick={cycleFontDown}
           disabled={fontSize === "base"}

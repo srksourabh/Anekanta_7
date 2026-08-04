@@ -16,6 +16,9 @@
   /* Border radius */
   --radius-none: 0px;
 
+  /* User content font (contributions, comments, Detail Papers) — set at runtime */
+  --font-content: var(--font-sans);
+
   /* Max widths */
   --width-content: 1280px;
   --width-prose: 65ch;
@@ -35,6 +38,20 @@
 
   * {
     border-radius: 0px;
+  }
+
+  /* Floating glass nav — rounded edges (overrides global 0 radius) */
+  .floating-nav {
+    border-radius: 1.25rem !important;
+  }
+
+  .floating-nav-panel {
+    border-radius: 1rem !important;
+  }
+
+  .floating-nav .nav-chip,
+  .floating-nav-panel .nav-chip {
+    border-radius: 0.5rem !important;
   }
 
   body {
@@ -117,19 +134,25 @@
   background-color: #111110;
 }
 
-/* TipTap Detail Paper editor */
+/* TipTap Detail Paper editor — uses contribution/content font preference */
+.prose-editor,
+.writing-body,
+.content-font {
+  font-family: var(--font-content), var(--font-sans), system-ui, sans-serif;
+}
+
 .prose-editor p {
   margin: 0.75rem 0;
 }
 
 .prose-editor h2 {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-content), var(--font-serif), Georgia, serif;
   font-size: 1.5rem;
   margin: 1.25rem 0 0.5rem;
 }
 
 .prose-editor h3 {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-content), var(--font-serif), Georgia, serif;
   font-size: 1.25rem;
   margin: 1rem 0 0.5rem;
 }
@@ -173,13 +196,13 @@
 }
 
 .writing-body h2 {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-content), var(--font-serif), Georgia, serif;
   font-size: 1.5rem;
   margin: 1.5rem 0 0.75rem;
 }
 
 .writing-body h3 {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-content), var(--font-serif), Georgia, serif;
   font-size: 1.25rem;
   margin: 1.25rem 0 0.5rem;
 }

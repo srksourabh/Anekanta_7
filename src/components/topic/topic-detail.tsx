@@ -46,6 +46,7 @@ interface TopicDetailProps {
     title: string;
     slug: string;
     central_question: string;
+    description: string | null;
     framing_note: string | null;
     status: TopicStatus;
     start_date: string | null;
@@ -187,9 +188,32 @@ export function TopicDetail({
           {topic.title}
         </h1>
         {topic.central_question && (
-          <p className="text-lg text-warm-grey leading-relaxed mb-6 max-w-prose">
+          <p className="text-lg text-warm-grey leading-relaxed mb-4 max-w-prose">
             {topic.central_question}
           </p>
+        )}
+        {topic.description && (
+          <div className="mb-4 max-w-prose">
+            <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-2">
+              {t(locale, "topic.description")}
+            </span>
+            <p className="text-base text-charcoal leading-relaxed whitespace-pre-wrap">
+              {topic.description}
+            </p>
+          </div>
+        )}
+        {topic.framing_note && (
+          <div className="mb-6 max-w-prose border-l-2 border-teal/40 pl-4">
+            <span className="text-xs font-medium uppercase tracking-[0.2em] text-teal block mb-2">
+              {t(locale, "topic.topicSynthesis")}
+            </span>
+            <p className="text-base text-charcoal leading-relaxed whitespace-pre-wrap">
+              {topic.framing_note}
+            </p>
+            <p className="mt-2 text-xs text-warm-grey">
+              {t(locale, "topic.topicSynthesisHint")}
+            </p>
+          </div>
         )}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-warm-grey">
           {sutradhar && (
@@ -223,7 +247,7 @@ export function TopicDetail({
           {synthesisContent && (
             <div className="mb-10">
               <h2 className="font-serif text-xl text-charcoal mb-3">
-                {t(locale, "topic.synthesis")}
+                {t(locale, "topic.closingSynthesis")}
               </h2>
               <div className="text-base text-charcoal leading-relaxed whitespace-pre-wrap max-w-prose">
                 {synthesisContent.replace(/^"|"$/g, "")}
@@ -272,7 +296,7 @@ export function TopicDetail({
             <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-warm-grey mb-2">
               {getLensName(selectedContribution.lens, locale)}
             </p>
-            <blockquote className="border-l-2 border-teal pl-4 text-sm text-charcoal italic leading-relaxed mb-2">
+            <blockquote className="content-font border-l-2 border-teal pl-4 text-sm text-charcoal italic leading-relaxed mb-2">
               {selectedContribution.short_text}
             </blockquote>
             <p className="text-xs text-warm-grey">
@@ -332,12 +356,12 @@ export function TopicDetail({
                           </span>
                         </div>
 
-                        <p className="text-base text-charcoal leading-relaxed">
+                        <p className="content-font text-base text-charcoal leading-relaxed">
                           {primaryText}
                         </p>
 
                         {secondaryText && (
-                          <p className="text-sm text-warm-grey leading-relaxed mt-2 pl-3 border-l border-charcoal/10 italic">
+                          <p className="content-font mt-2 border-l-2 border-charcoal/15 pl-3 text-sm italic text-warm-grey leading-relaxed">
                             {secondaryText}
                           </p>
                         )}
@@ -368,15 +392,19 @@ export function TopicDetail({
         })}
       </div>
 
-      {/* D. Sutradhar's note */}
+      {/* D. Sutradhar attribution when synthesis is present */}
       {topic.framing_note && sutradhar && (
         <section className="border-t border-charcoal/15 pt-10 mb-12">
           <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-4">
-            {locale === "bn" ? "সূত্রধরের নোট" : "Sutradhar's Note"}
+            {t(locale, "topic.sutradharNote")}
           </span>
           <div className="max-w-prose">
             <p className="text-sm font-medium text-charcoal mb-2">{sutradhar.name}</p>
-            <p className="text-base text-charcoal leading-relaxed">{topic.framing_note}</p>
+            <p className="text-sm text-warm-grey leading-relaxed">
+              {locale === "bn"
+                ? "উপরের বিষয় সংশ্লেষণ সূত্রধরের নির্দেশনা।"
+                : "The topic synthesis above is the Sutradhar's orientation for this dialogue."}
+            </p>
           </div>
         </section>
       )}

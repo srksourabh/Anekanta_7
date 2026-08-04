@@ -26,8 +26,10 @@ export default async function ProposePage() {
       </h1>
 
       <p className="text-warm-grey text-base mb-12">
-        A topic proposal is reviewed by the Anekanta team before it goes live.
-        Strong proposals have a clear central question and a thoughtful rationale.
+        Any Drashta can suggest a topic. Your proposal is sent to all admins.
+        An admin will pick it up and assign a Sutradhar before it goes live.
+        Include a clear central question, a topic description, and a short topic
+        synthesis that helps people choose a lens.
       </p>
 
       <ProposeForm />
