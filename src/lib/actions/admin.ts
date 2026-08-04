@@ -79,9 +79,78 @@ export async function getPendingSutradharApplications() {
   return { data, error: dbError?.message || null };
 }
 
-export async function approveSutradharApplication(applicationId: string) {
+/** Business-rule error strings (mirrored in i18n adminErrors.*). */
+export const SUTRADHAR_RULES = {
+  topicRequired:
+    "Assign a topic when promoting to Sutradhar.",
+  keepAtLeastOne:
+    "Sutradhar must keep at least one topic",
+  demoteHasTopics:
+    "Reassign this user's topics before demoting from Sutradhar.",
+  topicAndSutradharRequired: "Topic and Sutradhar are required.",
+  cannotClearSutradhar: "Every topic must have a Sutradhar.",
+} as const;
+
+async function countTopicsForSutradhar(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  sutradharId: string,
+  excludeTopicId?: string
+): Promise<number> {
+  let query = supabase
+    .from("topics")
+    .select("id", { count: "exact", head: true })
+    .eq("sutradhar_id", sutradharId);
+  if (excludeTopicId) {
+    query = query.neq("id", excludeTopicId);
+  }
+  const { count } = await query;
+  return count ?? 0;
+}
+
+/**
+ * Block reassignment that would leave a Sutradhar (non-admin) with zero topics.
+ * Admins may hold zero topics.
+ */
+async function assertPreviousKeepsTopic(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  previousId: string | null,
+  topicId: string,
+  newSutradharId: string
+): Promise<string | null> {
+  if (!previousId || previousId === newSutradharId) return null;
+
+  const { data: prev } = await supabase
+    .from("profiles")
+    .select("global_role")
+    .eq("id", previousId)
+    .single();
+
+  if (!prev || prev.global_role !== "sutradhar") return null;
+
+  const remaining = await countTopicsForSutradhar(
+    supabase,
+    previousId,
+    topicId
+  );
+  if (remaining < 1) {
+    return SUTRADHAR_RULES.keepAtLeastOne;
+  }
+  return null;
+}
+
+export async function approveSutradharApplication(
+  applicationId: string,
+  topicId: string
+) {
   const { supabase, error } = await requireAdmin();
   if (error || !supabase) return { error };
+
+  const trimmedTopicId = topicId?.trim();
+  if (!trimmedTopicId) {
+    return { error: SUTRADHAR_RULES.topicRequired };
+  }
 
   const { data: app } = await supabase
     .from("sutradhar_applications")
@@ -91,6 +160,14 @@ export async function approveSutradharApplication(applicationId: string) {
 
   if (!app) return { error: "Application not found" };
 
+  const assignError = await applyTopicSutradharAssignment(
+    supabase,
+    trimmedTopicId,
+    app.user_id as string,
+    null
+  );
+  if (assignError) return { error: assignError };
+
   const { error: updateError } = await supabase
     .from("sutradhar_applications")
     .update({ status: "approved" })
@@ -98,12 +175,7 @@ export async function approveSutradharApplication(applicationId: string) {
 
   if (updateError) return { error: updateError.message };
 
-  const { error: roleError } = await supabase
-    .from("profiles")
-    .update({ global_role: "sutradhar" })
-    .eq("id", app.user_id);
-
-  return { error: roleError?.message || null };
+  return { error: null };
 }
 
 export async function rejectSutradharApplication(applicationId: string, note: string) {
@@ -155,9 +227,129 @@ export async function getAllUsers() {
   return { data, error: dbError?.message || null };
 }
 
-export async function changeUserRole(userId: string, newRole: GlobalRole) {
+export type AssignableTopicOption = {
+  id: string;
+  title: string;
+  status: string;
+  sutradhar_id: string | null;
+  sutradhar_name: string | null;
+  is_orphan: boolean;
+};
+
+/** Topics available when promoting a user to Sutradhar (orphans first). */
+export async function getAssignableTopicsForPromotion(): Promise<{
+  data: AssignableTopicOption[] | null;
+  error: string | null;
+}> {
   const { supabase, error } = await requireAdmin();
+  if (error || !supabase) return { data: null, error };
+
+  const { data: topics, error: topicError } = await supabase
+    .from("topics")
+    .select("id, title, status, sutradhar_id")
+    .order("title", { ascending: true });
+
+  if (topicError) return { data: null, error: topicError.message };
+
+  const sutradharIds = [
+    ...new Set(
+      (topics ?? [])
+        .map((t) => t.sutradhar_id as string | null)
+        .filter((id): id is string => Boolean(id))
+    ),
+  ];
+
+  const nameMap = new Map<string, string>();
+  if (sutradharIds.length > 0) {
+    const { data: names } = await supabase
+      .from("profiles")
+      .select("id, name")
+      .in("id", sutradharIds);
+    for (const n of names ?? []) {
+      nameMap.set(n.id as string, n.name as string);
+    }
+  }
+
+  const options: AssignableTopicOption[] = (topics ?? []).map((t) => ({
+    id: t.id as string,
+    title: t.title as string,
+    status: t.status as string,
+    sutradhar_id: (t.sutradhar_id as string | null) ?? null,
+    sutradhar_name: t.sutradhar_id
+      ? nameMap.get(t.sutradhar_id as string) ?? null
+      : null,
+    is_orphan: !t.sutradhar_id,
+  }));
+
+  options.sort((a, b) => {
+    if (a.is_orphan !== b.is_orphan) return a.is_orphan ? -1 : 1;
+    return a.title.localeCompare(b.title);
+  });
+
+  return { data: options, error: null };
+}
+
+/**
+ * Change a user's global role.
+ * Promoting to Sutradhar requires `topicId` (assigned in the same flow).
+ * Demoting from Sutradhar is blocked while they still own any topic.
+ */
+export async function changeUserRole(
+  userId: string,
+  newRole: GlobalRole,
+  options?: { topicId?: string }
+) {
+  const { supabase, userId: adminId, error } = await requireAdmin();
   if (error || !supabase) return { error };
+
+  if (!userId) return { error: "User is required." };
+
+  const { data: target, error: targetError } = await supabase
+    .from("profiles")
+    .select("id, global_role, name")
+    .eq("id", userId)
+    .single();
+
+  if (targetError || !target) {
+    return { error: targetError?.message ?? "User not found." };
+  }
+
+  const currentRole = target.global_role as GlobalRole;
+
+  if (currentRole === newRole) {
+    return { error: null };
+  }
+
+  // Demote away from Sutradhar (not to admin): must not leave topics behind
+  if (
+    currentRole === "sutradhar" &&
+    newRole !== "sutradhar" &&
+    newRole !== "admin"
+  ) {
+    const owned = await countTopicsForSutradhar(supabase, userId);
+    if (owned > 0) {
+      return { error: SUTRADHAR_RULES.demoteHasTopics };
+    }
+  }
+
+  // Promote to Sutradhar: require a topic if they don't already curate one
+  if (newRole === "sutradhar") {
+    const owned = await countTopicsForSutradhar(supabase, userId);
+    if (owned < 1) {
+      const topicId = options?.topicId?.trim();
+      if (!topicId) {
+        return { error: SUTRADHAR_RULES.topicRequired };
+      }
+      const assignError = await applyTopicSutradharAssignment(
+        supabase,
+        topicId,
+        userId,
+        adminId
+      );
+      if (assignError) return { error: assignError };
+      return { error: null };
+    }
+  }
 
   const { error: dbError } = await supabase
     .from("profiles")
@@ -247,34 +439,14 @@ export async function sendSutradharInvitation(payload: {
     .maybeSingle();
 
   if (existingProfile?.id) {
-    if (existingProfile.global_role !== "admin") {
-      await supabase
-        .from("profiles")
-        .update({ global_role: "sutradhar" })
-        .eq("id", existingProfile.id);
-    }
-
-    if (topicId) {
-      await supabase
-        .from("topics")
-        .update({ sutradhar_id: existingProfile.id })
-        .eq("id", topicId);
-
-      const { data: existingRole } = await supabase
-        .from("topic_roles")
-        .select("id")
-        .eq("topic_id", topicId)
-        .eq("user_id", existingProfile.id)
-        .eq("role", "sutradhar")
-        .maybeSingle();
-
-      if (!existingRole) {
-        await supabase.from("topic_roles").insert({
-          topic_id: topicId,
-          user_id: existingProfile.id,
-          role: "sutradhar",
-        });
-      }
+    const assignError = await applyTopicSutradharAssignment(
+      supabase,
+      topicId,
+      existingProfile.id as string,
+      userId
+    );
+    if (assignError) {
+      return { error: assignError, data: null };
     }
 
     await supabase
@@ -567,13 +739,403 @@ export async function getDrashtaInviteContext() {
   };
 }
 
-export async function getGlobalModerationLog(limit = 50) {
+export type AdminActivityEvent = {
+  id: string;
+  created_at: string;
+  topic_id: string | null;
+  topic_title: string | null;
+  target_type: string;
+  target_id: string;
+  action: string;
+  reason: string | null;
+  performed_by: string;
+  actor_name: string | null;
+  actor_role: string | null;
+  source: string;
+};
+
+export type AdminSutradharSummary = {
+  id: string;
+  name: string;
+  email: string | null;
+  global_role: string;
+  topic_count: number;
+};
+
+/** Chronological feed: moderation events + statement edits (newest first). */
+export async function getGlobalModerationLog(limit = 50): Promise<{
+  data: AdminActivityEvent[] | null;
+  sutradhars: AdminSutradharSummary[] | null;
+  error: string | null;
+}> {
+  const { supabase, error } = await requireAdmin();
+  if (error || !supabase) {
+    return { data: null, sutradhars: null, error };
+  }
+
+  const [{ data: rows, error: feedError }, { data: sutradharProfiles }] =
+    await Promise.all([
+      supabase
+        .from("admin_activity_feed")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(limit),
+      supabase
+        .from("profiles")
+        .select("id, name, email, global_role")
+        .in("global_role", ["sutradhar", "admin"])
+        .order("name", { ascending: true }),
+    ]);
+
+  if (feedError) {
+    return { data: null, sutradhars: null, error: feedError.message };
+  }
+
+  const topicIds = [
+    ...new Set(
+      (rows ?? [])
+        .map((r) => r.topic_id as string | null)
+        .filter((id): id is string => Boolean(id))
+    ),
+  ];
+  const actorIds = [
+    ...new Set((rows ?? []).map((r) => r.performed_by as string).filter(Boolean)),
+  ];
+
+  const [{ data: topics }, { data: actors }, { data: topicRoles }] =
+    await Promise.all([
+      topicIds.length
+        ? supabase.from("topics").select("id, title").in("id", topicIds)
+        : Promise.resolve({ data: [] as { id: string; title: string }[] }),
+      actorIds.length
+        ? supabase
+            .from("profiles")
+            .select("id, name, global_role")
+            .in("id", actorIds)
+        : Promise.resolve({
+            data: [] as { id: string; name: string; global_role: string }[],
+          }),
+      supabase
+        .from("topics")
+        .select("id, sutradhar_id")
+        .not("sutradhar_id", "is", null),
+    ]);
+
+  const topicMap = new Map((topics ?? []).map((t) => [t.id, t.title as string]));
+  const actorMap = new Map(
+    (actors ?? []).map((a) => [
+      a.id,
+      { name: a.name as string, role: a.global_role as string },
+    ])
+  );
+
+  const topicCountBySutradhar = new Map<string, number>();
+  for (const t of topicRoles ?? []) {
+    const sid = t.sutradhar_id as string;
+    topicCountBySutradhar.set(sid, (topicCountBySutradhar.get(sid) ?? 0) + 1);
+  }
+
+  const events: AdminActivityEvent[] = (rows ?? []).map((r) => {
+    const actor = actorMap.get(r.performed_by as string);
+    return {
+      id: `${r.source}-${r.id}`,
+      created_at: r.created_at as string,
+      topic_id: (r.topic_id as string | null) ?? null,
+      topic_title: r.topic_id
+        ? topicMap.get(r.topic_id as string) ?? null
+        : null,
+      target_type: r.target_type as string,
+      target_id: r.target_id as string,
+      action: r.action as string,
+      reason: (r.reason as string | null) ?? null,
+      performed_by: r.performed_by as string,
+      actor_name: actor?.name ?? null,
+      actor_role: actor?.role ?? null,
+      source: r.source as string,
+    };
+  });
+
+  const sutradhars: AdminSutradharSummary[] = (sutradharProfiles ?? []).map(
+    (p) => ({
+      id: p.id as string,
+      name: p.name as string,
+      email: (p.email as string | null) ?? null,
+      global_role: p.global_role as string,
+      topic_count: topicCountBySutradhar.get(p.id as string) ?? 0,
+    })
+  );
+
+  return { data: events, sutradhars, error: null };
+}
+
+export type AdminManagedTopic = {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+  sutradhar_id: string | null;
+  sutradhar_name: string | null;
+  created_at: string;
+  end_date: string | null;
+  /** Visible statement count (contributions). */
+  statement_count: number;
+  /** Distinct authors who contributed a visible statement. */
+  contributor_count: number;
+  /** Distinct lenses with ≥1 visible statement (of LENS_COUNT). */
+  active_lens_count: number;
+  /** Featured ("diamond") statement count. */
+  featured_count: number;
+};
+
+export type SutradharCandidate = {
+  id: string;
+  name: string;
+  email: string | null;
+  global_role: string;
+};
+
+type TopicStatementAgg = {
+  statement_count: number;
+  authors: Set<string>;
+  lenses: Set<number>;
+  featured_count: number;
+};
+
+export async function getAdminManagedTopics(): Promise<{
+  data: AdminManagedTopic[] | null;
+  candidates: SutradharCandidate[] | null;
+  error: string | null;
+}> {
+  const { supabase, error } = await requireAdmin();
+  if (error || !supabase) {
+    return { data: null, candidates: null, error };
+  }
+
+  const [
+    { data: topics, error: topicError },
+    { data: candidates, error: candError },
+    { data: statements, error: stmtError },
+  ] = await Promise.all([
+    supabase
+      .from("topics")
+      .select("id, title, slug, status, sutradhar_id, created_at, end_date")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("profiles")
+      .select("id, name, email, global_role")
+      .in("global_role", ["user", "pending_sutradhar", "sutradhar", "admin"])
+      .order("name", { ascending: true }),
+    supabase
+      .from("statements")
+      .select("topic_id, author_id, lens_type_id, is_featured")
+      .eq("status", "visible"),
+  ]);
+
+  if (topicError) {
+    return { data: null, candidates: null, error: topicError.message };
+  }
+  if (candError) {
+    return { data: null, candidates: null, error: candError.message };
+  }
+  if (stmtError) {
+    return { data: null, candidates: null, error: stmtError.message };
+  }
+
+  const metricsByTopic = new Map<string, TopicStatementAgg>();
+  for (const row of statements ?? []) {
+    const topicId = row.topic_id as string;
+    let agg = metricsByTopic.get(topicId);
+    if (!agg) {
+      agg = {
+        statement_count: 0,
+        authors: new Set(),
+        lenses: new Set(),
+        featured_count: 0,
+      };
+      metricsByTopic.set(topicId, agg);
+    }
+    agg.statement_count += 1;
+    agg.authors.add(row.author_id as string);
+    agg.lenses.add(row.lens_type_id as number);
+    if (row.is_featured) agg.featured_count += 1;
+  }
+
+  const sutradharIds = [
+    ...new Set(
+      (topics ?? [])
+        .map((t) => t.sutradhar_id as string | null)
+        .filter((id): id is string => Boolean(id))
+    ),
+  ];
+
+  const nameMap = new Map<string, string>();
+  if (sutradharIds.length > 0) {
+    const { data: names } = await supabase
+      .from("profiles")
+      .select("id, name")
+      .in("id", sutradharIds);
+    for (const n of names ?? []) {
+      nameMap.set(n.id as string, n.name as string);
+    }
+  }
+
+  const managed: AdminManagedTopic[] = (topics ?? []).map((t) => {
+    const metrics = metricsByTopic.get(t.id as string);
+    return {
+      id: t.id as string,
+      title: t.title as string,
+      slug: t.slug as string,
+      status: t.status as string,
+      sutradhar_id: (t.sutradhar_id as string | null) ?? null,
+      sutradhar_name: t.sutradhar_id
+        ? nameMap.get(t.sutradhar_id as string) ?? null
+        : null,
+      created_at: t.created_at as string,
+      end_date: (t.end_date as string | null) ?? null,
+      statement_count: metrics?.statement_count ?? 0,
+      contributor_count: metrics?.authors.size ?? 0,
+      active_lens_count: metrics?.lenses.size ?? 0,
+      featured_count: metrics?.featured_count ?? 0,
+    };
+  });
+
+  return {
+    data: managed,
+    candidates: (candidates ?? []) as SutradharCandidate[],
+    error: null,
+  };
+}
+
+/**
+ * Core assign/reassign. Enforces one Sutradhar per topic (single FK),
+ * promotes assignee to Sutradhar, and blocks leaving the previous Sutradhar
+ * with zero topics.
+ */
+async function applyTopicSutradharAssignment(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  topicId: string,
+  sutradharId: string,
+  performedBy: string | null
+): Promise<string | null> {
+  if (!topicId || !sutradharId) {
+    return SUTRADHAR_RULES.topicAndSutradharRequired;
+  }
+
+  const { data: topic, error: topicError } = await supabase
+    .from("topics")
+    .select("id, sutradhar_id, title")
+    .eq("id", topicId)
+    .single();
+
+  if (topicError || !topic) {
+    return topicError?.message ?? "Topic not found.";
+  }
+
+  const { data: assignee, error: assigneeError } = await supabase
+    .from("profiles")
+    .select("id, global_role, name")
+    .eq("id", sutradharId)
+    .single();
+
+  if (assigneeError || !assignee) {
+    return assigneeError?.message ?? "User not found.";
+  }
+
+  const previousId = topic.sutradhar_id as string | null;
+
+  const keepError = await assertPreviousKeepsTopic(
+    supabase,
+    previousId,
+    topicId,
+    sutradharId
+  );
+  if (keepError) return keepError;
+
+  const role = assignee.global_role as string;
+  if (role !== "sutradhar" && role !== "admin") {
+    const { error: promoteError } = await supabase
+      .from("profiles")
+      .update({ global_role: "sutradhar" })
+      .eq("id", sutradharId)
+      .neq("global_role", "admin");
+    if (promoteError) return promoteError.message;
+  }
+
+  const { error: updateError } = await supabase
+    .from("topics")
+    .update({ sutradhar_id: sutradharId })
+    .eq("id", topicId);
+
+  if (updateError) return updateError.message;
+
+  if (previousId && previousId !== sutradharId) {
+    await supabase
+      .from("topic_roles")
+      .delete()
+      .eq("topic_id", topicId)
+      .eq("user_id", previousId)
+      .eq("role", "sutradhar");
+  }
+
+  const { data: existingRole } = await supabase
+    .from("topic_roles")
+    .select("id")
+    .eq("topic_id", topicId)
+    .eq("user_id", sutradharId)
+    .eq("role", "sutradhar")
+    .maybeSingle();
+
+  if (!existingRole) {
+    const { error: roleError } = await supabase.from("topic_roles").insert({
+      topic_id: topicId,
+      user_id: sutradharId,
+      role: "sutradhar",
+    });
+    if (roleError) return roleError.message;
+  }
+
+  if (performedBy) {
+    await supabase.from("moderation_events").insert({
+      topic_id: topicId,
+      target_type: "topic",
+      target_id: topicId,
+      action: previousId ? "reassign_sutradhar" : "assign_sutradhar",
+      reason: previousId
+        ? `Reassigned Sutradhar to ${assignee.name as string}`
+        : `Assigned Sutradhar ${assignee.name as string}`,
+      performed_by: performedBy,
+    });
+  }
+
+  return null;
+}
+
+/** Assign or change a topic's Sutradhar (admin only). */
+export async function assignTopicSutradhar(
+  topicId: string,
+  sutradharId: string
+): Promise<{ error: string | null }> {
+  const { supabase, userId, error } = await requireAdmin();
+  if (error || !supabase || !userId) return { error: error ?? "Unauthorized" };
+
+  const assignError = await applyTopicSutradharAssignment(
+    supabase,
+    topicId,
+    sutradharId,
+    userId
+  );
+  return { error: assignError };
+}
+
+/** Pending topic suggestions (applications) for admin review. */
+export async function getTopicSuggestions(limit = 50) {
   const { supabase, error } = await requireAdmin();
   if (error || !supabase) return { data: null, error };
 
   const { data, error: dbError } = await supabase
-    .from("moderation_events")
-    .select("*, profiles:performed_by(name), topics:topic_id(title)")
+    .from("topic_applications")
+    .select("*, profiles:proposed_by_user_id(name, email)")
     .order("created_at", { ascending: false })
     .limit(limit);
 
@@ -607,20 +1169,65 @@ export async function getAdminStats() {
   const { supabase, error } = await requireAdmin();
   if (error || !supabase) return { data: null, error };
 
-  const [users, pendingSutradhars, pendingTopics, activeTopics, statements] = await Promise.all([
+  const [
+    users,
+    admins,
+    sutradhars,
+    pendingSutradhars,
+    pendingTopics,
+    activeTopics,
+    approvedTopics,
+    closedTopics,
+    orphanTopics,
+    statements,
+  ] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }),
-    supabase.from("sutradhar_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    supabase.from("topic_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    supabase.from("topics").select("id", { count: "exact", head: true }).eq("status", "active"),
+    supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("global_role", "admin"),
+    supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("global_role", "sutradhar"),
+    supabase
+      .from("sutradhar_applications")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending"),
+    supabase
+      .from("topic_applications")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending"),
+    supabase
+      .from("topics")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "active"),
+    supabase
+      .from("topics")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "approved"),
+    supabase
+      .from("topics")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["mature", "archived"]),
+    supabase
+      .from("topics")
+      .select("id", { count: "exact", head: true })
+      .is("sutradhar_id", null),
     supabase.from("statements").select("id", { count: "exact", head: true }),
   ]);
 
   return {
     data: {
       totalUsers: users.count || 0,
+      adminUsers: admins.count || 0,
+      sutradharUsers: sutradhars.count || 0,
       pendingSutradharApps: pendingSutradhars.count || 0,
       pendingTopicApps: pendingTopics.count || 0,
       activeTopics: activeTopics.count || 0,
+      approvedTopics: approvedTopics.count || 0,
+      closedTopics: closedTopics.count || 0,
+      orphanTopics: orphanTopics.count || 0,
       totalStatements: statements.count || 0,
     },
     error: null,

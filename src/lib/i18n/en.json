@@ -203,5 +203,14 @@
     "statutoryEmailLabel": "Official email",
     "statutoryEmail": "legal@anekanta.in",
     "statutoryNote": "These identifiers are placeholders and do not constitute a claim of completed statutory registration."
+  },
+  "adminErrors": {
+    "topicRequired": "Assign a topic when promoting to Sutradhar.",
+    "topicRequiredHint": "Every Sutradhar must curate at least one topic. Prefer a topic with no Sutradhar; reassignment is blocked if the previous Sutradhar would be left with none.",
+    "keepAtLeastOne": "Sutradhar must keep at least one topic",
+    "demoteHasTopics": "Reassign this user's topics before demoting from Sutradhar.",
+    "selectSutradhar": "Select a Sutradhar first.",
+    "reassignConfirm": "This topic currently has {name} as Sutradhar. Reassigning is only allowed if they still keep at least one other topic. Continue?",
+    "cannotClearSutradhar": "Every topic must have a Sutradhar."
   }
 }

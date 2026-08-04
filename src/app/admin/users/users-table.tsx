@@ -2,12 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { changeUserRole } from "@/lib/actions/admin";
+import type { AssignableTopicOption } from "@/lib/actions/admin";
 import type { GlobalRole } from "@/lib/types/roles";
 import {
   SutradharInviteForm,
   type InviteTopicOption,
 } from "@/components/sutradhar/sutradhar-invite-form";
 import { DrashtaInviteForm } from "@/components/sutradhar/drashta-invite-form";
+import { usePreferences } from "@/components/providers/preferences-provider";
+import { t } from "@/lib/i18n";
 
 interface User {
   id: string;
@@ -27,6 +30,7 @@ interface UsersTableProps {
   appUrl: string;
   drashtaSenderName: string;
   drashtaTopics: InviteTopicOption[];
+  assignableTopics: AssignableTopicOption[];
 }
 
 export default function UsersTable({
@@ -36,9 +40,13 @@ export default function UsersTable({
   appUrl,
   drashtaSenderName,
   drashtaTopics,
+  assignableTopics,
 }: UsersTableProps) {
+  const { locale } = usePreferences();
   const [filter, setFilter] = useState("");
   const [isPending, startTransition] = useTransition();
+  const [promoteUser, setPromoteUser] = useState<User | null>(null);
+  const [promoteTopicId, setPromoteTopicId] = useState("");
 
   const filtered = users.filter(
     (u) =>
@@ -46,11 +54,53 @@ export default function UsersTable({
       u.email.toLowerCase().includes(filter.toLowerCase())
   );
 
-  function handleRoleChange(userId: string, newRole: GlobalRole) {
+  function handleRoleSelect(user: User, newRole: GlobalRole) {
+    if (newRole === user.global_role) return;
+
+    if (
+      newRole === "sutradhar" &&
+      user.global_role !== "sutradhar" &&
+      user.global_role !== "admin"
+    ) {
+      setPromoteUser(user);
+      setPromoteTopicId("");
+      return;
+    }
+
     startTransition(async () => {
-      const result = await changeUserRole(userId, newRole);
+      const result = await changeUserRole(user.id, newRole);
       if (result.error) alert(result.error);
       else window.location.reload();
+    });
+  }
+
+  function confirmPromote() {
+    if (!promoteUser || !promoteTopicId) {
+      alert(t(locale, "adminErrors.topicRequired"));
+      return;
+    }
+
+    const topic = assignableTopics.find((x) => x.id === promoteTopicId);
+    if (topic && !topic.is_orphan && topic.sutradhar_id) {
+      const ok = window.confirm(
+        t(locale, "adminErrors.reassignConfirm").replace(
+          "{name}",
+          topic.sutradhar_name || "another Sutradhar"
+        )
+      );
+      if (!ok) return;
+    }
+
+    startTransition(async () => {
+      const result = await changeUserRole(promoteUser.id, "sutradhar", {
+        topicId: promoteTopicId,
+      });
+      if (result.error) alert(result.error);
+      else {
+        setPromoteUser(null);
+        setPromoteTopicId("");
+        window.location.reload();
+      }
     });
   }
 
@@ -93,6 +143,58 @@ export default function UsersTable({
         </div>
       </div>
 
+      {promoteUser && (
+        <div className="mt-6 border border-teal/30 bg-teal/5 p-4">
+          <p className="font-serif text-lg text-charcoal">
+            Promote {promoteUser.name || promoteUser.email} to Sutradhar
+          </p>
+          <p className="mt-1 text-sm text-warm-grey max-w-[65ch]">
+            {t(locale, "adminErrors.topicRequiredHint")}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <select
+              value={promoteTopicId}
+              onChange={(e) => setPromoteTopicId(e.target.value)}
+              disabled={isPending}
+              className="h-9 min-w-[16rem] border-b border-charcoal/20 bg-transparent text-sm focus:border-teal focus:outline-none"
+            >
+              <option value="">Select a topic…</option>
+              {assignableTopics.map((topic) => (
+                <option key={topic.id} value={topic.id}>
+                  {topic.is_orphan
+                    ? `${topic.title} (no Sutradhar)`
+                    : `${topic.title} — currently ${topic.sutradhar_name || "assigned"}`}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={confirmPromote}
+              disabled={isPending || !promoteTopicId}
+              className="h-9 cursor-pointer bg-teal px-4 text-xs font-medium uppercase tracking-[0.2em] text-alabaster transition-colors duration-300 hover:bg-charcoal disabled:opacity-50"
+            >
+              Confirm promote
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPromoteUser(null);
+                setPromoteTopicId("");
+              }}
+              disabled={isPending}
+              className="h-9 cursor-pointer border border-charcoal/20 px-4 text-xs font-medium uppercase tracking-[0.2em] text-charcoal disabled:opacity-50"
+            >
+              Cancel
+            </button>
+          </div>
+          {assignableTopics.length === 0 && (
+            <p className="mt-2 text-sm text-red-600">
+              No topics available. Create or approve a topic first.
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="mt-6">
         {filtered.map((user) => (
           <div
@@ -108,9 +210,11 @@ export default function UsersTable({
                 {new Date(user.created_at).toLocaleDateString()}
               </span>
               <select
-                value={user.global_role}
+                value={
+                  promoteUser?.id === user.id ? "sutradhar" : user.global_role
+                }
                 onChange={(e) =>
-                  handleRoleChange(user.id, e.target.value as GlobalRole)
+                  handleRoleSelect(user, e.target.value as GlobalRole)
                 }
                 disabled={isPending}
                 className="h-8 cursor-pointer border border-charcoal/20 bg-transparent px-2 text-xs text-charcoal focus:border-teal focus:outline-none"

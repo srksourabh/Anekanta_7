@@ -395,6 +395,13 @@ export async function approveTopicApplication(
     return { data: null, error: "Admin access required." };
   }
 
+  if (!sutradharId?.trim()) {
+    return {
+      data: null,
+      error: "Every topic must have a Sutradhar. Assign one before approving.",
+    };
+  }
+
   // Fetch the application
   const { data: application, error: appError } = await supabase
     .from("topic_applications")
@@ -404,6 +411,30 @@ export async function approveTopicApplication(
 
   if (appError || !application) {
     return { data: null, error: appError?.message ?? "Application not found." };
+  }
+
+  const { data: assignee, error: assigneeError } = await supabase
+    .from("profiles")
+    .select("id, global_role")
+    .eq("id", sutradharId)
+    .single();
+
+  if (assigneeError || !assignee) {
+    return { data: null, error: assigneeError?.message ?? "Sutradhar user not found." };
+  }
+
+  if (
+    assignee.global_role !== "sutradhar" &&
+    assignee.global_role !== "admin"
+  ) {
+    const { error: promoteError } = await supabase
+      .from("profiles")
+      .update({ global_role: "sutradhar" })
+      .eq("id", sutradharId)
+      .neq("global_role", "admin");
+    if (promoteError) {
+      return { data: null, error: promoteError.message };
+    }
   }
 
   // Create the topic
