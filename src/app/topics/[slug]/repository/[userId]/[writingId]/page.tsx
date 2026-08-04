@@ -3,7 +3,12 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getTopicBySlug } from "@/lib/actions/topics";
 import type { Metadata } from "next";
-import { relabelSectionsHtml } from "@/lib/writings/detail-paper-sections";
+import {
+  composeSectionsHtml,
+  hasSectionContent,
+  relabelSectionsHtml,
+  sectionsFromJson,
+} from "@/lib/writings/detail-paper-sections";
 
 interface PageProps {
   params: Promise<{ slug: string; userId: string; writingId: string }>;
@@ -67,14 +72,30 @@ export default async function WritingReaderPage({ params }: PageProps) {
     year: "numeric",
   });
 
-  // Static section headings match each pane's language; dynamic body stays as stored
-  const sourceHtml = relabelSectionsHtml(
-    (writing.body_text as string) ?? "",
-    sourceLang
-  );
+  // Prefer sections_json so embedded images survive even if body_text was composed without them
+  const sectionData = sectionsFromJson(writing.sections_json);
+  const storedBody = (writing.body_text as string) ?? "";
+  const rebuiltFromSections =
+    writing.content_format !== "pdf" &&
+    writing.content_format !== "docx" &&
+    hasSectionContent(sectionData)
+      ? composeSectionsHtml(sectionData, sourceLang)
+      : "";
+  const sourceRaw = rebuiltFromSections || storedBody;
+  const sourceHtml = relabelSectionsHtml(sourceRaw, sourceLang);
   const translationHtml = writing.translated_body_text
     ? relabelSectionsHtml(writing.translated_body_text as string, targetLang)
     : null;
+  const fileUrl =
+    typeof writing.file_url === "string" && writing.file_url.trim()
+      ? writing.file_url.trim()
+      : null;
+  const fileLabel =
+    writing.content_format === "docx"
+      ? "View uploaded DOCX"
+      : writing.content_format === "pdf"
+        ? "View uploaded PDF"
+        : "View uploaded document";
 
   const { data: statementLink } = await supabase
     .from("statement_writing_links")
@@ -122,10 +143,26 @@ export default async function WritingReaderPage({ params }: PageProps) {
           <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-4">
             {sourceLang === "bn" ? "Source (Bengali)" : "Source (English)"}
           </span>
-          <div
-            className="writing-body content-font text-charcoal"
-            dangerouslySetInnerHTML={{ __html: sourceHtml }}
-          />
+          {fileUrl && (
+            <p className="mb-6">
+              <a
+                href={fileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-teal underline hover:text-charcoal"
+              >
+                {fileLabel}
+              </a>
+            </p>
+          )}
+          {sourceHtml ? (
+            <div
+              className="writing-body content-font text-charcoal"
+              dangerouslySetInnerHTML={{ __html: sourceHtml }}
+            />
+          ) : !fileUrl ? (
+            <p className="text-sm text-warm-grey">No content saved for this paper yet.</p>
+          ) : null}
         </article>
 
         {translationHtml ? (

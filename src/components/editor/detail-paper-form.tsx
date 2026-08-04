@@ -125,6 +125,12 @@ export function DetailPaperForm({
     for (const key of DETAIL_PAPER_SECTION_KEYS) {
       const body = sections[key]?.trim();
       if (!body || body === "<p></p>") continue;
+      const textOnly = body.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+      if (!textOnly) {
+        // Keep media-only HTML as-is (no text to translate)
+        translatedSections[key] = body;
+        continue;
+      }
       const result = await translateText(body, language, targetLanguage);
       if (result.error) {
         setFormState({ status: "error", message: result.error });
