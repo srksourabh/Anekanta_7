@@ -43,29 +43,41 @@ export default async function Navbar() {
 
   return (
     <FloatingNavShell>
-      <Link href="/" className="transition-opacity duration-300 hover:opacity-80 shrink-0">
+      <Link
+        href="/"
+        className="shrink-0 transition-opacity duration-300 hover:opacity-80"
+      >
         <Logo variant="full" size={28} />
       </Link>
 
-      <nav className="hidden items-center gap-6 lg:gap-8 md:flex">
+      {/* Primary links — shown from lg so they stay on one clear row */}
+      <nav
+        className="hidden min-w-0 flex-1 items-center justify-center gap-x-5 xl:gap-x-7 lg:flex"
+        aria-label="Primary"
+      >
         <NavLinks
           showMyDashboard={showMyDashboard}
           showSutradharZone={showSutradharZone}
           showAdmin={showAdmin}
         />
-        <HeaderControls />
-        {isLoggedIn && <NotificationBell />}
-        <AuthLink isLoggedIn={isLoggedIn} userName={userName} />
       </nav>
 
-      <div className="flex items-center gap-2 md:hidden">
-        {isLoggedIn && <NotificationBell />}
-        <MobileMenu
-          isLoggedIn={isLoggedIn}
-          showMyDashboard={showMyDashboard}
-          showSutradharZone={showSutradharZone}
-          showAdmin={showAdmin}
-        />
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="hidden items-center gap-2 sm:gap-3 lg:flex">
+          <HeaderControls />
+          {isLoggedIn && <NotificationBell />}
+          <AuthLink isLoggedIn={isLoggedIn} userName={userName} />
+        </div>
+
+        <div className="flex items-center gap-2 lg:hidden">
+          {isLoggedIn && <NotificationBell />}
+          <MobileMenu
+            isLoggedIn={isLoggedIn}
+            showMyDashboard={showMyDashboard}
+            showSutradharZone={showSutradharZone}
+            showAdmin={showAdmin}
+          />
+        </div>
       </div>
     </FloatingNavShell>
   );

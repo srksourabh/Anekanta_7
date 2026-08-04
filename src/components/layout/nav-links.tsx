@@ -10,6 +10,9 @@ interface NavLinksProps {
   showAdmin: boolean;
 }
 
+const linkClass =
+  "whitespace-nowrap text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal dark:hover:text-alabaster";
+
 export function NavLinks({
   showMyDashboard,
   showSutradharZone,
@@ -19,45 +22,27 @@ export function NavLinks({
 
   return (
     <>
-      <Link
-        href="/how-it-works"
-        className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
-      >
-        {t(locale, "howItWorks.title")}
-      </Link>
-      <Link
-        href="/topics"
-        className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
-      >
-        {t(locale, "nav.topics")}
-      </Link>
-      <Link
-        href="/topics/propose"
-        className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
-      >
-        {t(locale, "nav.propose")}
-      </Link>
       {showMyDashboard && (
-        <Link
-          href="/dashboard"
-          className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
-        >
+        <Link href="/dashboard" className={linkClass}>
           {t(locale, "nav.dashboard")}
         </Link>
       )}
+      <Link href="/how-it-works" className={linkClass}>
+        {t(locale, "nav.howToUse")}
+      </Link>
+      <Link href="/topics" className={linkClass}>
+        {t(locale, "nav.topics")}
+      </Link>
+      <Link href="/topics/propose" className={linkClass}>
+        {t(locale, "nav.propose")}
+      </Link>
       {showSutradharZone && (
-        <Link
-          href="/sutradhar/dashboard"
-          className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
-        >
+        <Link href="/sutradhar/dashboard" className={linkClass}>
           {t(locale, "nav.sutradharZone")}
         </Link>
       )}
       {showAdmin && (
-        <Link
-          href="/admin"
-          className="text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal"
-        >
+        <Link href="/admin" className={linkClass}>
           {t(locale, "nav.admin")}
         </Link>
       )}
@@ -65,14 +50,20 @@ export function NavLinks({
   );
 }
 
-export function AuthLink({ isLoggedIn, userName }: { isLoggedIn: boolean; userName: string | null }) {
+export function AuthLink({
+  isLoggedIn,
+  userName,
+}: {
+  isLoggedIn: boolean;
+  userName: string | null;
+}) {
   const { locale } = usePreferences();
 
   if (isLoggedIn) {
     return (
       <Link
         href="/profile"
-        className="text-sm text-teal transition-colors duration-300 hover:text-charcoal"
+        className="whitespace-nowrap text-sm text-teal transition-colors duration-300 hover:text-charcoal dark:hover:text-alabaster"
       >
         {userName ?? t(locale, "nav.profile")}
       </Link>
@@ -82,7 +73,7 @@ export function AuthLink({ isLoggedIn, userName }: { isLoggedIn: boolean; userNa
   return (
     <Link
       href="/login"
-      className="text-sm text-teal transition-colors duration-300 hover:text-charcoal"
+      className="whitespace-nowrap text-sm text-teal transition-colors duration-300 hover:text-charcoal dark:hover:text-alabaster"
     >
       {t(locale, "nav.signIn")}
     </Link>
