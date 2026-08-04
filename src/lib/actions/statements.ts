@@ -256,10 +256,13 @@ export async function editStatement(formData: FormData): Promise<{
 }
 
 // ---------------------------------------------------------------------------
-// getUserStatement
+// getUserStatement — single statement for topic + lens (prefer getUserStatements)
 // ---------------------------------------------------------------------------
 
-export async function getUserStatement(topicId: string): Promise<{
+export async function getUserStatement(
+  topicId: string,
+  lensTypeId: number
+): Promise<{
   data: Statement | null;
   error: string | null;
 }> {
@@ -275,8 +278,8 @@ export async function getUserStatement(topicId: string): Promise<{
     .select("*")
     .eq("topic_id", topicId)
     .eq("author_id", userData.user.id)
-    .order("updated_at", { ascending: false })
-    .limit(1)
+    .eq("lens_type_id", lensTypeId)
+    .neq("status", "deleted")
     .maybeSingle();
 
   if (error) {
