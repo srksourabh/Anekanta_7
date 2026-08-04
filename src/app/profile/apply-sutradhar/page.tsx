@@ -22,9 +22,9 @@ export default async function ApplySutradharPage() {
       <h1 className="font-serif text-3xl font-semibold">Become a Sutradhar</h1>
       <p className="mt-3 text-sm text-warm-grey leading-relaxed max-w-prose">
         A Sutradhar is not merely a moderator. The Sutradhar is the curator, guide,
-        framer, and synthesizer of a topic. You will refine the inquiry, set the
-        intellectual container, curate contributions over six months, and produce the
-        final synthesis document.
+        framer, and synthesizer of a topic. Tell us the subject you want to curate
+        and suggest a topic you would lead. Admins will review your application
+        and notify you of their decision.
       </p>
 
       {existing ? (

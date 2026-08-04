@@ -80,6 +80,7 @@ export function buildCitationIndex(
 export function buildComprehensiveDocument(input: {
   title: string;
   centralQuestion: string;
+  description?: string | null;
   framingNote: string | null;
   closingNarrative: string;
   source: ClosingSourcePayload;
@@ -150,8 +151,11 @@ export function buildComprehensiveDocument(input: {
     `<article class="comprehensive-document">`,
     `<h1>${escapeHtml(input.title)}</h1>`,
     `<p class="central-question"><strong>Central question:</strong> ${escapeHtml(input.centralQuestion)}</p>`,
+    input.description
+      ? `<section><h2>Topic description</h2><p>${escapeHtml(input.description)}</p></section>`
+      : "",
     input.framingNote
-      ? `<section><h2>Framing</h2><p>${escapeHtml(input.framingNote)}</p></section>`
+      ? `<section><h2>Topic synthesis</h2><p>${escapeHtml(input.framingNote)}</p></section>`
       : "",
     `<section><h2>Sutradhar narrative</h2>${narrativeToHtml(input.closingNarrative)}</section>`,
     `<section><h2>AI overview</h2>${aiBlock}</section>`,

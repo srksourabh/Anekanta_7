@@ -227,7 +227,7 @@ export function ContributeForm({
                       {lens ? getLensName(lens, locale) : "Lens"}
                       {hasWriting ? ` · ${t(locale, "contribute.hasDetailPaper")}` : ""}
                     </span>
-                    <p className="text-sm text-charcoal leading-snug line-clamp-3 mb-2">
+                    <p className="content-font text-sm text-charcoal leading-snug line-clamp-3 mb-2">
                       {stmt.short_text}
                     </p>
                     <time
@@ -406,6 +406,7 @@ export function ContributeForm({
                 maxLength={charLimit}
                 required
                 disabled={isSubmitting}
+                className="content-font"
               />
             </div>
 

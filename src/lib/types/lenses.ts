@@ -22,7 +22,7 @@ export const LENS_SHORT_LABELS: Record<number, string> = {
   7: "ADC",
 };
 
-/** UI locale may include "hi"; lens copy is en/bn only, so non-bn falls back to English. */
+/** Lens copy is en/bn only; non-bn falls back to English. */
 export function getLensName(lens: LensType, locale: string): string {
   return locale === "bn" ? lens.name_bn : lens.name_en;
 }

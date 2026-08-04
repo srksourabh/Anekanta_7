@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getTopicBySlug } from "@/lib/actions/topics";
 import type { Metadata } from "next";
+import { relabelSectionsHtml } from "@/lib/writings/detail-paper-sections";
 
 interface PageProps {
   params: Promise<{ slug: string; userId: string; writingId: string }>;
@@ -50,20 +51,30 @@ export default async function WritingReaderPage({ params }: PageProps) {
     notFound();
   }
 
-  // Only show published papers publicly (author can still open draft via write page)
   const { data: auth } = await supabase.auth.getUser();
   const isAuthor = auth.user?.id === writing.author_id;
   if (!writing.allow_publish && !isAuthor) {
     notFound();
   }
 
-  const languageLabel = writing.language === "bn" ? "Bengali" : "English";
-  const targetLabel = writing.language === "bn" ? "English" : "Bengali";
+  const sourceLang = writing.language === "bn" ? "bn" : "en";
+  const targetLang = sourceLang === "bn" ? "en" : "bn";
+  const languageLabel = sourceLang === "bn" ? "Bengali" : "English";
+  const targetLabel = targetLang === "bn" ? "Bengali" : "English";
   const date = new Date(writing.created_at as string).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
+
+  // Static section headings match each pane's language; dynamic body stays as stored
+  const sourceHtml = relabelSectionsHtml(
+    (writing.body_text as string) ?? "",
+    sourceLang
+  );
+  const translationHtml = writing.translated_body_text
+    ? relabelSectionsHtml(writing.translated_body_text as string, targetLang)
+    : null;
 
   const { data: statementLink } = await supabase
     .from("statement_writing_links")
@@ -109,25 +120,23 @@ export default async function WritingReaderPage({ params }: PageProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
         <article>
           <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-4">
-            Source ({languageLabel})
+            {sourceLang === "bn" ? "Source (Bengali)" : "Source (English)"}
           </span>
           <div
-            className="writing-body text-charcoal"
-            dangerouslySetInnerHTML={{ __html: (writing.body_text as string) ?? "" }}
+            className="writing-body content-font text-charcoal"
+            dangerouslySetInnerHTML={{ __html: sourceHtml }}
           />
         </article>
 
-        {writing.translated_body_text ? (
+        {translationHtml ? (
           <aside>
             <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-4">
-              Translation ({targetLabel})
+              {targetLang === "bn" ? "Translation (Bengali)" : "Translation (English)"}
               {writing.is_auto_translated ? " · auto" : ""}
             </span>
             <div
-              className="writing-body text-charcoal"
-              dangerouslySetInnerHTML={{
-                __html: writing.translated_body_text as string,
-              }}
+              className="writing-body content-font text-charcoal"
+              dangerouslySetInnerHTML={{ __html: translationHtml }}
             />
           </aside>
         ) : (

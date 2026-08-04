@@ -92,11 +92,13 @@ function applyFontClass(fontSize: FontSize) {
   }
 }
 
-function applyFontFamily(locale: Locale, fontEn: FontEn, fontBn: FontBn) {
+function applyContentFontFamily(locale: Locale, fontEn: FontEn, fontBn: FontBn) {
   const family = resolveFontCssVar(locale, fontEn, fontBn);
   const root = document.documentElement;
-  root.style.setProperty("--font-sans", family);
-  root.style.setProperty("--font-serif", family);
+  // Content/contributions/papers only — do not override site chrome fonts
+  root.style.setProperty("--font-content", family);
+  root.style.removeProperty("--font-sans");
+  root.style.removeProperty("--font-serif");
 }
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
@@ -124,7 +126,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
     applyThemeClass(savedTheme);
     applyFontClass(savedFontSize);
-    applyFontFamily(savedLocale, savedFontEn, savedFontBn);
+    applyContentFontFamily(savedLocale, savedFontEn, savedFontBn);
     document.documentElement.lang = localeLangAttr(savedLocale);
 
     setMounted(true);
@@ -144,7 +146,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setLocaleState(l);
       writeStorage("anekanta-locale", l);
       document.documentElement.lang = localeLangAttr(l);
-      applyFontFamily(l, fontEn, fontBn);
+      applyContentFontFamily(l, fontEn, fontBn);
     },
     [fontEn, fontBn],
   );
@@ -165,7 +167,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     (f: FontEn) => {
       setFontEnState(f);
       writeStorage("anekanta-font-en", f);
-      applyFontFamily(locale, f, fontBn);
+      applyContentFontFamily(locale, f, fontBn);
     },
     [locale, fontBn],
   );
@@ -174,7 +176,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     (f: FontBn) => {
       setFontBnState(f);
       writeStorage("anekanta-font-bn", f);
-      applyFontFamily(locale, fontEn, f);
+      applyContentFontFamily(locale, fontEn, f);
     },
     [locale, fontEn],
   );

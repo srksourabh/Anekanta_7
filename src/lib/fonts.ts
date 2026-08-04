@@ -79,7 +79,7 @@ const FONT_CSS_VAR: Record<FontEn | FontBn, string> = {
 };
 
 export function resolveFontCssVar(
-  locale: "en" | "hi" | "bn",
+  locale: "en" | "bn",
   fontEn: FontEn,
   fontBn: FontBn,
 ): string {

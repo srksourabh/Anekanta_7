@@ -9,6 +9,10 @@ import {
   canViewerAccessTopic,
   isTopicPubliclyListed,
 } from "@/lib/topics/lifecycle";
+import {
+  createNotification,
+  notifyAdmins,
+} from "@/lib/actions/notifications";
 
 // ---------------------------------------------------------------------------
 // Shared return shapes
@@ -19,6 +23,7 @@ export interface Topic {
   title: string;
   slug: string;
   central_question: string;
+  description: string | null;
   framing_note: string | null;
   status: TopicStatus;
   sutradhar_id: string | null;
@@ -318,6 +323,45 @@ export async function getLensTypes(): Promise<{
 // submitTopicProposal
 // ---------------------------------------------------------------------------
 
+export async function lookupProfileByEmail(email: string): Promise<{
+  data: { id: string; name: string; email: string } | null;
+  error: string | null;
+}> {
+  const trimmed = email.trim().toLowerCase();
+  if (!trimmed || !trimmed.includes("@")) {
+    return { data: null, error: "Enter a valid email address." };
+  }
+
+  const supabase = await createClient();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) {
+    return { data: null, error: "You must be signed in." };
+  }
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, name, email")
+    .ilike("email", trimmed)
+    .maybeSingle();
+
+  if (error) return { data: null, error: error.message };
+  if (!data) {
+    return {
+      data: null,
+      error: "No Anekanta member found with that email.",
+    };
+  }
+
+  return {
+    data: {
+      id: data.id as string,
+      name: (data.name as string) || "Member",
+      email: data.email as string,
+    },
+    error: null,
+  };
+}
+
 export async function submitTopicProposal(formData: FormData): Promise<{
   data: { id: string } | null;
   error: string | null;
@@ -332,31 +376,63 @@ export async function submitTopicProposal(formData: FormData): Promise<{
   const title = (formData.get("title") as string | null)?.trim() ?? "";
   const central_question =
     (formData.get("central_question") as string | null)?.trim() ?? "";
+  const description =
+    (formData.get("description") as string | null)?.trim() ?? "";
+  const topic_synthesis =
+    (formData.get("topic_synthesis") as string | null)?.trim() ?? "";
   const rationale = (formData.get("rationale") as string | null)?.trim() ?? "";
   const category =
     (formData.get("category") as string | null)?.trim() ?? null;
-  const wants_to_be_sutradhar =
-    formData.get("wants_to_be_sutradhar") === "true";
+  const sutradharMode =
+    (formData.get("sutradhar_mode") as string | null)?.trim() ?? "none";
   const sutradhar_motivation =
     (formData.get("sutradhar_motivation") as string | null)?.trim() ?? null;
+  const suggestedEmail =
+    (formData.get("suggested_sutradhar_email") as string | null)?.trim() ?? "";
 
-  if (!title || !central_question || !rationale) {
+  if (!title || !central_question || !description || !topic_synthesis) {
     return {
       data: null,
-      error: "Title, central question, and rationale are required.",
+      error:
+        "Title, central question, topic description, and topic synthesis are required.",
     };
+  }
+
+  let wants_to_be_sutradhar = false;
+  let requested_sutradhar_id: string | null = null;
+
+  if (sutradharMode === "self") {
+    wants_to_be_sutradhar = true;
+    requested_sutradhar_id = userData.user.id;
+  } else if (sutradharMode === "other") {
+    if (!suggestedEmail) {
+      return {
+        data: null,
+        error: "Enter the email of the person you suggest as Sutradhar.",
+      };
+    }
+    const lookup = await lookupProfileByEmail(suggestedEmail);
+    if (lookup.error || !lookup.data) {
+      return { data: null, error: lookup.error ?? "Member not found." };
+    }
+    requested_sutradhar_id = lookup.data.id;
+    wants_to_be_sutradhar = lookup.data.id === userData.user.id;
   }
 
   const { data, error } = await supabase
     .from("topic_applications")
     .insert({
       proposed_by_user_id: userData.user.id,
+      requested_sutradhar_id,
       title,
       central_question,
-      rationale,
+      description,
+      topic_synthesis,
+      rationale: rationale || description,
       category,
       wants_to_be_sutradhar,
-      sutradhar_motivation,
+      sutradhar_motivation:
+        sutradharMode === "self" ? sutradhar_motivation : null,
       status: "pending",
     })
     .select("id")
@@ -365,6 +441,29 @@ export async function submitTopicProposal(formData: FormData): Promise<{
   if (error) {
     return { data: null, error: error.message };
   }
+
+  const { data: proposer } = await supabase
+    .from("profiles")
+    .select("name")
+    .eq("id", userData.user.id)
+    .single();
+
+  const proposerName = (proposer?.name as string) || "A member";
+  const sutradharHint =
+    sutradharMode === "self"
+      ? " Proposer volunteered as Sutradhar."
+      : sutradharMode === "other"
+        ? " A Sutradhar was suggested."
+        : "";
+
+  await notifyAdmins({
+    type: "application_decision",
+    title: `Topic proposal: “${title}”`,
+    body: `${proposerName} proposed a topic.${sutradharHint}`,
+    href: "/admin/topics",
+    actorId: userData.user.id,
+    metadata: { applicationId: data.id, kind: "topic_application" },
+  });
 
   return { data: { id: data.id as string }, error: null };
 }
@@ -446,6 +545,12 @@ export async function approveTopicApplication(
       title: application.title,
       slug,
       central_question: application.central_question,
+      description:
+        (application.description as string | null)?.trim() ||
+        (application.rationale as string | null)?.trim() ||
+        null,
+      framing_note:
+        (application.topic_synthesis as string | null)?.trim() || null,
       status: "approved",
       sutradhar_id: sutradharId,
       proposed_by_user_id: application.proposed_by_user_id,
@@ -473,6 +578,28 @@ export async function approveTopicApplication(
     .from("topic_applications")
     .update({ status: "approved" })
     .eq("id", applicationId);
+
+  if (application.proposed_by_user_id) {
+    await createNotification({
+      recipientId: application.proposed_by_user_id as string,
+      type: "application_decision",
+      title: `Topic approved: “${application.title as string}”`,
+      body: "Your proposal is now an approved topic.",
+      href: `/topics/${slug}`,
+      topicId: newTopic.id as string,
+      actorId: userData.user.id,
+    });
+  }
+
+  await createNotification({
+    recipientId: sutradharId,
+    type: "sutradhar_invite",
+    title: `Assigned as Sutradhar of “${application.title as string}”`,
+    body: "Open Sutradhar Zone to curate this topic.",
+    href: "/sutradhar/dashboard",
+    topicId: newTopic.id as string,
+    actorId: userData.user.id,
+  });
 
   return { data: { topicId: newTopic.id as string }, error: null };
 }

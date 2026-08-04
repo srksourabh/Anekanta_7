@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { notifyTopicContributors } from "@/lib/actions/notifications";
 
 // ---------------------------------------------------------------------------
 // Shared return shapes
@@ -225,6 +226,23 @@ export async function publishSynthesis(topicId: string): Promise<{
 
   if (updateError || !updated) {
     return { data: null, error: updateError?.message ?? "Failed to publish synthesis." };
+  }
+
+  const { data: topicMeta } = await supabase
+    .from("topics")
+    .select("title, slug")
+    .eq("id", topicId)
+    .single();
+
+  if (topicMeta) {
+    await notifyTopicContributors({
+      topicId,
+      type: "synthesis_published",
+      title: `Synthesis published for “${topicMeta.title as string}”`,
+      body: "The Sutradhar has published the multi-lens synthesis.",
+      href: `/topics/${topicMeta.slug as string}`,
+      actorId: userData.user.id,
+    });
   }
 
   revalidatePath(`/sutradhar/${topicId}/synthesis`);

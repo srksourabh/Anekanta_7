@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createNotification } from "@/lib/actions/notifications";
 
 export async function claimSutradharInvitation(
   inviteToken?: string | null
@@ -24,6 +25,15 @@ export async function claimSutradharInvitation(
     // No pending invite is not a hard failure for ordinary logins
     return { ok: false, error: result?.error ?? "No pending invitation" };
   }
+
+  await createNotification({
+    recipientId: userData.user.id,
+    type: "sutradhar_invite",
+    title: "Sutradhar invitation accepted",
+    body: "You are now a Sutradhar. Open Sutradhar Zone to curate your topic.",
+    href: "/sutradhar/dashboard",
+    allowSelf: true,
+  });
 
   return { ok: true };
 }

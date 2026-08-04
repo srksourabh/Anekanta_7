@@ -10,6 +10,7 @@ import {
   type Citation,
   type ClosingSourcePayload,
 } from "@/lib/topics/comprehensive-document";
+import { notifyTopicContributors } from "@/lib/actions/notifications";
 
 export interface TopicDocument {
   id: string;
@@ -36,6 +37,7 @@ async function assertTopicSutradhar(
         title: string;
         slug: string;
         central_question: string;
+        description: string | null;
         framing_note: string | null;
         status: TopicStatus;
         end_date: string | null;
@@ -66,7 +68,7 @@ async function assertTopicSutradhar(
   const { data: topic, error: topicError } = await supabase
     .from("topics")
     .select(
-      "id, title, slug, central_question, framing_note, status, end_date, sutradhar_id"
+      "id, title, slug, central_question, framing_note, description, status, end_date, sutradhar_id"
     )
     .eq("id", topicId)
     .single();
@@ -452,6 +454,7 @@ Return HTML paragraphs only. Do not invent citation keys.`;
   const finalHtml = buildComprehensiveDocument({
     title: gate.topic.title,
     centralQuestion: gate.topic.central_question,
+    description: gate.topic.description ?? null,
     framingNote: gate.topic.framing_note,
     closingNarrative: narrative,
     source: sourceResult.data,
@@ -585,6 +588,15 @@ export async function publishClosingArchive(topicId: string): Promise<{
   if (topicError) {
     return { data: null, error: topicError.message };
   }
+
+  await notifyTopicContributors({
+    topicId,
+    type: "analysis_ready",
+    title: `Analysis archived: “${gate.topic.title}”`,
+    body: "The closing analysis and synthesis are now in the public archive.",
+    href: `/topics/${gate.topic.slug}`,
+    actorId: gate.userId,
+  });
 
   revalidatePath(`/sutradhar/${topicId}/closing`);
   revalidatePath(`/sutradhar/${topicId}/synthesis`);

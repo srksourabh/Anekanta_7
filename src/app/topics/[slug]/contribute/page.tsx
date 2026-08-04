@@ -118,9 +118,37 @@ export default async function ContributePage({ params }: PageProps) {
         {topic.title}
       </h1>
 
-      <p className="text-warm-grey text-base mb-12 max-w-[65ch]">
+      <p className="text-warm-grey text-base mb-4 max-w-[65ch]">
         {topic.central_question}
       </p>
+
+      {topic.description && (
+        <div className="mb-6 max-w-[65ch]">
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-2">
+            Topic description
+          </span>
+          <p className="text-charcoal text-base leading-relaxed whitespace-pre-wrap">
+            {topic.description}
+          </p>
+        </div>
+      )}
+
+      {topic.framing_note && (
+        <div className="mb-12 max-w-[65ch] border-l-2 border-teal/40 pl-4">
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-teal block mb-2">
+            Topic synthesis
+          </span>
+          <p className="text-charcoal text-base leading-relaxed whitespace-pre-wrap">
+            {topic.framing_note}
+          </p>
+          <p className="mt-2 text-xs text-warm-grey">
+            Use this brief to choose which lens of the Anekanta framework fits
+            your perspective.
+          </p>
+        </div>
+      )}
+
+      {!topic.framing_note && <div className="mb-12" />}
 
       <ContributeForm
         topicId={topic.id}
