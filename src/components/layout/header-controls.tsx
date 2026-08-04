@@ -1,6 +1,7 @@
 "use client";
 
 import { usePreferences } from "@/components/providers/preferences-provider";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { Sun, Moon, Monitor, Minus, Plus } from "lucide-react";
 
 const FONT_SIZES = ["base", "lg", "xl"] as const;
@@ -43,6 +44,8 @@ export function HeaderControls() {
 
   return (
     <div className="flex items-center gap-1">
+      <InstallPrompt />
+
       {/* Language toggle */}
       <button
         type="button"
