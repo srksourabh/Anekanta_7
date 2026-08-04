@@ -5,6 +5,9 @@ export interface SutradharInviteFields {
   whyYou: string;
   senderName: string;
   appUrl: string;
+  /** Signup URL with invite token — auto-grants Sutradhar on account creation */
+  signupUrl: string;
+  loginUrl?: string;
 }
 
 export function buildSutradharInviteSubject(topicTitle: string): string {
@@ -18,11 +21,11 @@ export function buildSutradharInviteText(fields: SutradharInviteFields): string 
     whyYou,
     senderName,
     appUrl,
+    signupUrl,
   } = fields;
 
   const guidelinesUrl = `${appUrl}/how-it-works`;
-  const applyUrl = `${appUrl}/profile/apply-sutradhar`;
-  const signupUrl = `${appUrl}/login`;
+  const loginUrl = fields.loginUrl ?? `${appUrl}/login`;
 
   return `Dear ${recipientName},
 
@@ -44,15 +47,15 @@ The term Sutradhar refers to the one who holds the thread of the narrative. In t
 
 How the Dialogue Works (The Anekanta Heptagon)
 
-Once the Sutradhar has set the stage, each invited voice will contribute to The Anekanta Heptagon. This is a seven-sided framework representing the totality of a single inquiry. Each author will place a single, precise statement at one of the seven nodes based on the following ancient structure:
+Once the Sutradhar has set the stage, each invited voice will contribute to The Anekanta Heptagon. This is a seven-sided framework representing the totality of a single inquiry. Each author places a single, precise statement at one of the seven lenses:
 
-Syād-asti: In some respects, [Topic] is good for humanity.
-Syān-nāsti: In some respects, [Topic] is not good for humanity.
-Syād-asti-nāsti: In some respects, [Topic] is good and not good for humanity.
-Syād-avaktavya: In some respects, [Topic] is indescribable.
-Syād-asti-avaktavya: In some respects, [Topic] is good and indescribable.
-Syān-nāsti-avaktavya: In some respects, [Topic] is not good and indescribable.
-Syād-asti-nāsti-avaktavya: In some respects, [Topic] is good, not good, and indescribable.
+In some respects, I agree…
+In some respects, I disagree…
+In some respects, I agree and disagree…
+In some respects, this is complex…
+In some respects, I agree and this is complex…
+In some respects, I disagree and this is complex…
+In some respects, I agree, disagree, and this is complex…
 
 Each contributor may optionally provide a concise, clear write-up (linked to their node) to support their main argument.
 
@@ -62,9 +65,11 @@ We are inviting you to be this Sutradhar because ${whyYou}
 
 You can learn more about the philosophical foundation and the platform's vision at ${guidelinesUrl}.
 
-To accept this invitation:
-• Create an account (or sign in): ${signupUrl}
-• Apply to become a Sutradhar: ${applyUrl}
+To accept this invitation (use the email address this invitation was sent to):
+• Create your account with this invite link — you will automatically become the Sutradhar for "${topicTitle}":
+  ${signupUrl}
+• Already have an account? Sign in here and your Sutradhar role for this topic will be activated:
+  ${loginUrl}
 
 We would be honored to have you hold the thread for this conversation.
 
@@ -83,11 +88,11 @@ export function buildSutradharInviteHtml(fields: SutradharInviteFields): string 
     whyYou,
     senderName,
     appUrl,
+    signupUrl,
   } = fields;
 
   const guidelinesUrl = `${appUrl}/how-it-works`;
-  const applyUrl = `${appUrl}/profile/apply-sutradhar`;
-  const signupUrl = `${appUrl}/login`;
+  const loginUrl = fields.loginUrl ?? `${appUrl}/login`;
   const escape = (s: string) =>
     s
       .replace(/&/g, "&amp;")
@@ -122,15 +127,15 @@ export function buildSutradharInviteHtml(fields: SutradharInviteFields): string 
   </ol>
 
   <h2 style="font-size: 1.15rem; margin-top: 2rem;">How the Dialogue Works (The Anekanta Heptagon)</h2>
-  <p>Once the Sutradhar has set the stage, each invited voice will contribute to The Anekanta Heptagon. This is a seven-sided framework representing the totality of a single inquiry. Each author will place a single, precise statement at one of the seven nodes based on the following ancient structure:</p>
+  <p>Once the Sutradhar has set the stage, each invited voice will contribute to The Anekanta Heptagon. This is a seven-sided framework representing the totality of a single inquiry. Each author places a single, precise statement at one of the seven lenses:</p>
   <ul>
-    <li><em>Syād-asti:</em> In some respects, [Topic] is good for humanity.</li>
-    <li><em>Syān-nāsti:</em> In some respects, [Topic] is not good for humanity.</li>
-    <li><em>Syād-asti-nāsti:</em> In some respects, [Topic] is good and not good for humanity.</li>
-    <li><em>Syād-avaktavya:</em> In some respects, [Topic] is indescribable.</li>
-    <li><em>Syād-asti-avaktavya:</em> In some respects, [Topic] is good and indescribable.</li>
-    <li><em>Syān-nāsti-avaktavya:</em> In some respects, [Topic] is not good and indescribable.</li>
-    <li><em>Syād-asti-nāsti-avaktavya:</em> In some respects, [Topic] is good, not good, and indescribable.</li>
+    <li>In some respects, I agree…</li>
+    <li>In some respects, I disagree…</li>
+    <li>In some respects, I agree and disagree…</li>
+    <li>In some respects, this is complex…</li>
+    <li>In some respects, I agree and this is complex…</li>
+    <li>In some respects, I disagree and this is complex…</li>
+    <li>In some respects, I agree, disagree, and this is complex…</li>
   </ul>
   <p>Each contributor may optionally provide a concise, clear write-up (linked to their node) to support their main argument.</p>
 
@@ -139,10 +144,10 @@ export function buildSutradharInviteHtml(fields: SutradharInviteFields): string 
 
   <p>You can learn more about the philosophical foundation and the platform's vision at the <a href="${guidelinesUrl}">Anekanta How It Works</a> page.</p>
 
-  <p><strong>To accept this invitation:</strong></p>
+  <p><strong>To accept this invitation</strong> (use the email address this invitation was sent to):</p>
   <ul>
-    <li><a href="${signupUrl}">Create an account or sign in</a></li>
-    <li><a href="${applyUrl}">Become a Sutradhar — apply here</a></li>
+    <li><a href="${escape(signupUrl)}"><strong>Create your account with this invite link</strong></a> — you will automatically become the Sutradhar for <strong>"${topic}"</strong></li>
+    <li>Already have an account? <a href="${escape(loginUrl)}">Sign in here</a> and your Sutradhar role for this topic will be activated</li>
   </ul>
 
   <p>We would be honored to have you hold the thread for this conversation.</p>

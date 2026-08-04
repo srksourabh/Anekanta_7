@@ -5,8 +5,8 @@ import { isSutradhar } from "@/lib/types/roles";
 import type { GlobalRole, TopicStatus } from "@/lib/types/roles";
 import type { Topic } from "@/lib/actions/topics";
 import type { Metadata } from "next";
-import { getInviteContext } from "@/lib/actions/admin";
-import { SutradharInviteForm } from "@/components/sutradhar/sutradhar-invite-form";
+import { getDrashtaInviteContext } from "@/lib/actions/admin";
+import { DrashtaInviteForm } from "@/components/sutradhar/drashta-invite-form";
 import { ExpiryDateForm } from "@/components/sutradhar/expiry-date-form";
 import { isTopicInClosing } from "@/lib/topics/lifecycle";
 
@@ -103,7 +103,7 @@ export default async function SutradharDashboardPage() {
     {}
   );
 
-  const inviteCtx = await getInviteContext();
+  const inviteCtx = await getDrashtaInviteContext();
 
   return (
     <main className="max-w-[1280px] mx-auto px-6 md:px-12 py-16">
@@ -119,13 +119,14 @@ export default async function SutradharDashboardPage() {
       </p>
 
       <section className="mb-16 border border-charcoal/10 p-6">
-        <h2 className="font-serif text-xl text-charcoal mb-2">Invite a Sutradhar</h2>
+        <h2 className="font-serif text-xl text-charcoal mb-2">Invite a Drashta</h2>
         <p className="text-sm text-warm-grey mb-4 max-w-[65ch]">
-          Send an invitation email with Become a Sutradhar and sign-up links. You can
-          review the full draft before sending.
+          Cast a contributor onto one of your topics. Review the full email draft before
+          sending. If they already have an account, they are added as Drashta on that topic.
+          Only admins can invite someone to become a Sutradhar.
         </p>
         {inviteCtx.data ? (
-          <SutradharInviteForm
+          <DrashtaInviteForm
             senderName={inviteCtx.data.senderName}
             topics={inviteCtx.data.topics}
             appUrl={inviteCtx.data.appUrl}

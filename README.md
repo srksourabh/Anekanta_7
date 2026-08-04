@@ -92,7 +92,11 @@ flowchart TD
    ```bash
    NEXT_PUBLIC_SUPABASE_URL=your-supabase-project-url
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+   BREVO_SMTP_USER=your-brevo-smtp-login
+   BREVO_SMTP_PASS=your-brevo-smtp-key
+   EMAIL_FROM=Anekanta <noreply@anekanta.org>
    ```
+   Transactional email uses Brevo SMTP (`smtp-relay.brevo.com:587`). Optional: `SMTP_HOST`, `SMTP_PORT`, or `SMTP_USER`/`SMTP_PASS` aliases. `EMAIL_FROM` falls back to `RESEND_FROM_EMAIL` if set.
 
 3. Apply the database schema. The full schema (tables, roles, lifecycle statuses, RLS) lives in `supabase/migrations/20260418_initial_schema.sql`. Using the Supabase CLI (already a dev dependency):
    ```bash

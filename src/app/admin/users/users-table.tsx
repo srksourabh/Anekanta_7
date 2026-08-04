@@ -7,6 +7,7 @@ import {
   SutradharInviteForm,
   type InviteTopicOption,
 } from "@/components/sutradhar/sutradhar-invite-form";
+import { DrashtaInviteForm } from "@/components/sutradhar/drashta-invite-form";
 
 interface User {
   id: string;
@@ -24,6 +25,8 @@ interface UsersTableProps {
   inviteSenderName: string;
   inviteTopics: InviteTopicOption[];
   appUrl: string;
+  drashtaSenderName: string;
+  drashtaTopics: InviteTopicOption[];
 }
 
 export default function UsersTable({
@@ -31,6 +34,8 @@ export default function UsersTable({
   inviteSenderName,
   inviteTopics,
   appUrl,
+  drashtaSenderName,
+  drashtaTopics,
 }: UsersTableProps) {
   const [filter, setFilter] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -61,12 +66,31 @@ export default function UsersTable({
         />
       </div>
 
-      <div className="mt-6">
-        <SutradharInviteForm
-          senderName={inviteSenderName}
-          topics={inviteTopics}
-          appUrl={appUrl}
-        />
+      <div className="mt-6 space-y-8">
+        <div>
+          <h2 className="font-serif text-xl text-charcoal mb-1">Invite Sutradhar</h2>
+          <p className="text-sm text-warm-grey mb-2 max-w-[65ch]">
+            Admin only. Sends the Sutradhar invitation email with apply and sign-in links.
+          </p>
+          <SutradharInviteForm
+            senderName={inviteSenderName}
+            topics={inviteTopics}
+            appUrl={appUrl}
+          />
+        </div>
+
+        <div>
+          <h2 className="font-serif text-xl text-charcoal mb-1">Invite Drashta</h2>
+          <p className="text-sm text-warm-grey mb-2 max-w-[65ch]">
+            Invite a contributor onto a topic. Existing accounts are also assigned the
+            Drashta role on that topic.
+          </p>
+          <DrashtaInviteForm
+            senderName={drashtaSenderName}
+            topics={drashtaTopics}
+            appUrl={appUrl}
+          />
+        </div>
       </div>
 
       <div className="mt-6">

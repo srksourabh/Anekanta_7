@@ -1,10 +1,11 @@
-import { getAllUsers, getInviteContext } from "@/lib/actions/admin";
+import { getAllUsers, getInviteContext, getDrashtaInviteContext } from "@/lib/actions/admin";
 import UsersTable from "./users-table";
 
 export default async function AdminUsersPage() {
-  const [{ data: users, error }, inviteCtx] = await Promise.all([
+  const [{ data: users, error }, inviteCtx, drashtaCtx] = await Promise.all([
     getAllUsers(),
     getInviteContext(),
+    getDrashtaInviteContext(),
   ]);
 
   return (
@@ -19,6 +20,8 @@ export default async function AdminUsersPage() {
         inviteSenderName={inviteCtx.data?.senderName ?? "Anekanta Curator"}
         inviteTopics={inviteCtx.data?.topics ?? []}
         appUrl={inviteCtx.data?.appUrl ?? "https://anekanta-7.vercel.app"}
+        drashtaSenderName={drashtaCtx.data?.senderName ?? "Anekanta Sutradhar"}
+        drashtaTopics={drashtaCtx.data?.topics ?? []}
       />
     </div>
   );

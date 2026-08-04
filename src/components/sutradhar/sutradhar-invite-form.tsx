@@ -11,6 +11,7 @@ export interface InviteTopicOption {
   id: string;
   title: string;
   status: string;
+  slug?: string;
 }
 
 interface SutradharInviteFormProps {
@@ -32,15 +33,29 @@ export function SutradharInviteForm({
 
   const [recipientName, setRecipientName] = useState("");
   const [recipientEmail, setRecipientEmail] = useState("");
+  const [topicId, setTopicId] = useState(topics[0]?.id ?? "");
   const [topicTitle, setTopicTitle] = useState(topics[0]?.title ?? "");
   const [whyYou, setWhyYou] = useState(
     "your work demonstrates a rare capacity to bridge technological development and humanistic consequence, and your writing embodies the intellectual humility and cross-disciplinary curiosity we wish to foster."
   );
   const [senderName, setSenderName] = useState(initialSenderName);
+  const [inviteToken, setInviteToken] = useState("");
   const [subject, setSubject] = useState("");
   const [bodyText, setBodyText] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  const signupUrl = useMemo(() => {
+    const token = inviteToken || "YOUR_INVITE_TOKEN";
+    const email = encodeURIComponent(recipientEmail.trim() || "invitee@example.com");
+    return `${appUrl}/signup?invite=${encodeURIComponent(token)}&email=${email}`;
+  }, [appUrl, inviteToken, recipientEmail]);
+
+  const loginUrl = useMemo(() => {
+    const token = inviteToken || "YOUR_INVITE_TOKEN";
+    const email = encodeURIComponent(recipientEmail.trim() || "invitee@example.com");
+    return `${appUrl}/login?invite=${encodeURIComponent(token)}&email=${email}`;
+  }, [appUrl, inviteToken, recipientEmail]);
 
   const draftSubject = useMemo(
     () => buildSutradharInviteSubject(topicTitle || "[Topic]"),
@@ -58,6 +73,8 @@ export function SutradharInviteForm({
           "[INSERT 1-2 SENTENCES about why this person is the right Sutradhar.]",
         senderName: senderName || initialSenderName,
         appUrl,
+        signupUrl,
+        loginUrl,
       }),
     [
       recipientName,
@@ -67,6 +84,8 @@ export function SutradharInviteForm({
       senderName,
       initialSenderName,
       appUrl,
+      signupUrl,
+      loginUrl,
     ]
   );
 
@@ -78,12 +97,39 @@ export function SutradharInviteForm({
 
   function handlePreview() {
     setError("");
-    if (!recipientName.trim() || !recipientEmail.trim() || !topicTitle.trim() || !whyYou.trim()) {
-      setError("Please fill in recipient name, email, topic, and the “Why you” note.");
+    if (
+      !recipientName.trim() ||
+      !recipientEmail.trim() ||
+      !topicTitle.trim() ||
+      !whyYou.trim() ||
+      !topicId
+    ) {
+      setError(
+        "Please fill in recipient name, email, topic (required for assignment), and the “Why you” note."
+      );
       return;
     }
-    setSubject(draftSubject);
-    setBodyText(draftBody);
+    const token =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? `${crypto.randomUUID().replace(/-/g, "")}${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`
+        : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+    setInviteToken(token);
+    const email = encodeURIComponent(recipientEmail.trim());
+    const nextSignup = `${appUrl}/signup?invite=${encodeURIComponent(token)}&email=${email}`;
+    const nextLogin = `${appUrl}/login?invite=${encodeURIComponent(token)}&email=${email}`;
+    setSubject(buildSutradharInviteSubject(topicTitle));
+    setBodyText(
+      buildSutradharInviteText({
+        recipientName,
+        recipientEmail,
+        topicTitle,
+        whyYou,
+        senderName: senderName || initialSenderName,
+        appUrl,
+        signupUrl: nextSignup,
+        loginUrl: nextLogin,
+      })
+    );
     setStep("preview");
   }
 
@@ -99,6 +145,8 @@ export function SutradharInviteForm({
         senderName,
         subject,
         bodyText,
+        topicId: topicId || undefined,
+        inviteToken: inviteToken || undefined,
       });
 
       if (result.error) {
@@ -109,6 +157,7 @@ export function SutradharInviteForm({
       setMessage(result.data?.message ?? "Invitation sent.");
       setRecipientName("");
       setRecipientEmail("");
+      setInviteToken("");
       setStep("compose");
       setOpen(false);
     });
@@ -137,7 +186,7 @@ export function SutradharInviteForm({
             <>
               <p className="text-sm text-warm-grey max-w-[65ch]">
                 Compose an invitation. You will review the full email draft before it is
-                sent via Resend.
+                sent.
               </p>
 
               <div className="grid gap-4 md:grid-cols-2">
@@ -173,12 +222,17 @@ export function SutradharInviteForm({
                 </span>
                 {topics.length > 0 ? (
                   <select
-                    value={topicTitle}
-                    onChange={(e) => setTopicTitle(e.target.value)}
+                    value={topicId}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      setTopicId(id);
+                      const match = topics.find((t) => t.id === id);
+                      if (match) setTopicTitle(match.title);
+                    }}
                     className="mt-2 h-10 w-full border border-charcoal/20 bg-transparent px-2 text-sm focus:border-teal focus:outline-none"
                   >
                     {topics.map((t) => (
-                      <option key={t.id} value={t.title}>
+                      <option key={t.id} value={t.id}>
                         {t.title} ({t.status})
                       </option>
                     ))}
@@ -187,7 +241,10 @@ export function SutradharInviteForm({
                   <input
                     type="text"
                     value={topicTitle}
-                    onChange={(e) => setTopicTitle(e.target.value)}
+                    onChange={(e) => {
+                      setTopicTitle(e.target.value);
+                      setTopicId("");
+                    }}
                     className="mt-2 h-10 w-full border-b border-charcoal/20 bg-transparent text-sm focus:border-teal focus:outline-none"
                     placeholder="e.g. AI & The Human Future"
                   />
@@ -198,7 +255,7 @@ export function SutradharInviteForm({
                     value={topicTitle}
                     onChange={(e) => setTopicTitle(e.target.value)}
                     className="mt-3 h-10 w-full border-b border-charcoal/20 bg-transparent text-sm focus:border-teal focus:outline-none"
-                    placeholder="Or type a custom topic title"
+                    placeholder="Or edit / type a custom topic title"
                   />
                 )}
               </label>
@@ -242,8 +299,8 @@ export function SutradharInviteForm({
           {step === "preview" && (
             <>
               <p className="text-sm text-warm-grey">
-                Review and edit the email below, then send. Links to Become a Sutradhar and
-                sign-in are included automatically.
+                Review and edit the email below, then send. The signup link automatically
+                grants Sutradhar when they create an account with this email.
               </p>
 
               <label className="block">
