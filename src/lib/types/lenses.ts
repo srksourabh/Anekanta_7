@@ -11,6 +11,17 @@ export interface LensType {
 
 export const LENS_COUNT = 7;
 
+/** Compact admin labels for the seven inclination lenses (by id). */
+export const LENS_SHORT_LABELS: Record<number, string> = {
+  1: "Agree",
+  2: "Disagree",
+  3: "Both",
+  4: "Complex",
+  5: "Agree+C",
+  6: "Disagree+C",
+  7: "ADC",
+};
+
 /** UI locale may include "hi"; lens copy is en/bn only, so non-bn falls back to English. */
 export function getLensName(lens: LensType, locale: string): string {
   return locale === "bn" ? lens.name_bn : lens.name_en;

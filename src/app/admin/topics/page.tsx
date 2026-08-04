@@ -23,7 +23,8 @@ export default async function AdminTopicsPage() {
     <div>
       <h1 className="font-serif text-3xl font-semibold">Topics</h1>
       <p className="mt-2 text-sm text-warm-grey">
-        All topics with performance, and Sutradhar (moderator) assignment.
+        All topics including archive — performance, lens inclinations, and
+        Sutradhar (moderator) assignment.
       </p>
 
       {(pendingResult.error ||

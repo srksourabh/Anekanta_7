@@ -868,6 +868,14 @@ export async function getGlobalModerationLog(limit = 50): Promise<{
   return { data: events, sutradhars, error: null };
 }
 
+export type AdminLensInclination = {
+  lens_id: number;
+  name: string;
+  short_label: string;
+  statement_count: number;
+  contributor_count: number;
+};
+
 export type AdminManagedTopic = {
   id: string;
   title: string;
@@ -885,6 +893,8 @@ export type AdminManagedTopic = {
   active_lens_count: number;
   /** Featured ("diamond") statement count. */
   featured_count: number;
+  /** Per-lens statement/contributor breakdown (all 7 lenses, ordered). */
+  lens_inclinations: AdminLensInclination[];
 };
 
 export type SutradharCandidate = {
@@ -894,11 +904,28 @@ export type SutradharCandidate = {
   global_role: string;
 };
 
+type LensBucket = {
+  statement_count: number;
+  authors: Set<string>;
+};
+
 type TopicStatementAgg = {
   statement_count: number;
   authors: Set<string>;
   lenses: Set<number>;
   featured_count: number;
+  byLens: Map<number, LensBucket>;
+};
+
+/** Compact labels for admin inclination chips (lens id → short name). */
+const ADMIN_LENS_SHORT: Record<number, string> = {
+  1: "Agree",
+  2: "Disagree",
+  3: "Both",
+  4: "Complex",
+  5: "Agree+C",
+  6: "Disagree+C",
+  7: "ADC",
 };
 
 export async function getAdminManagedTopics(): Promise<{
@@ -911,10 +938,12 @@ export async function getAdminManagedTopics(): Promise<{
     return { data: null, candidates: null, error };
   }
 
+  // All topics (including mature/archived), one statements pass, lens catalog.
   const [
     { data: topics, error: topicError },
     { data: candidates, error: candError },
     { data: statements, error: stmtError },
+    { data: lensTypes, error: lensError },
   ] = await Promise.all([
     supabase
       .from("topics")
@@ -929,6 +958,10 @@ export async function getAdminManagedTopics(): Promise<{
       .from("statements")
       .select("topic_id, author_id, lens_type_id, is_featured")
       .eq("status", "visible"),
+    supabase
+      .from("lens_types")
+      .select("id, name_en, display_order")
+      .order("display_order", { ascending: true }),
   ]);
 
   if (topicError) {
@@ -940,10 +973,21 @@ export async function getAdminManagedTopics(): Promise<{
   if (stmtError) {
     return { data: null, candidates: null, error: stmtError.message };
   }
+  if (lensError) {
+    return { data: null, candidates: null, error: lensError.message };
+  }
+
+  const orderedLenses = (lensTypes ?? []).map((l) => ({
+    id: l.id as number,
+    name: l.name_en as string,
+    short_label: ADMIN_LENS_SHORT[l.id as number] ?? (l.name_en as string),
+  }));
 
   const metricsByTopic = new Map<string, TopicStatementAgg>();
   for (const row of statements ?? []) {
     const topicId = row.topic_id as string;
+    const lensId = row.lens_type_id as number;
+    const authorId = row.author_id as string;
     let agg = metricsByTopic.get(topicId);
     if (!agg) {
       agg = {
@@ -951,29 +995,42 @@ export async function getAdminManagedTopics(): Promise<{
         authors: new Set(),
         lenses: new Set(),
         featured_count: 0,
+        byLens: new Map(),
       };
       metricsByTopic.set(topicId, agg);
     }
     agg.statement_count += 1;
-    agg.authors.add(row.author_id as string);
-    agg.lenses.add(row.lens_type_id as number);
+    agg.authors.add(authorId);
+    agg.lenses.add(lensId);
     if (row.is_featured) agg.featured_count += 1;
+
+    let bucket = agg.byLens.get(lensId);
+    if (!bucket) {
+      bucket = { statement_count: 0, authors: new Set() };
+      agg.byLens.set(lensId, bucket);
+    }
+    bucket.statement_count += 1;
+    bucket.authors.add(authorId);
   }
 
-  const sutradharIds = [
+  const nameMap = new Map<string, string>();
+  for (const c of candidates ?? []) {
+    nameMap.set(c.id as string, c.name as string);
+  }
+
+  const missingSutradharIds = [
     ...new Set(
       (topics ?? [])
         .map((t) => t.sutradhar_id as string | null)
-        .filter((id): id is string => Boolean(id))
+        .filter((id): id is string => id != null && !nameMap.has(id))
     ),
   ];
 
-  const nameMap = new Map<string, string>();
-  if (sutradharIds.length > 0) {
+  if (missingSutradharIds.length > 0) {
     const { data: names } = await supabase
       .from("profiles")
       .select("id, name")
-      .in("id", sutradharIds);
+      .in("id", missingSutradharIds);
     for (const n of names ?? []) {
       nameMap.set(n.id as string, n.name as string);
     }
@@ -981,6 +1038,19 @@ export async function getAdminManagedTopics(): Promise<{
 
   const managed: AdminManagedTopic[] = (topics ?? []).map((t) => {
     const metrics = metricsByTopic.get(t.id as string);
+    const lens_inclinations: AdminLensInclination[] = orderedLenses.map(
+      (lens) => {
+        const bucket = metrics?.byLens.get(lens.id);
+        return {
+          lens_id: lens.id,
+          name: lens.name,
+          short_label: lens.short_label,
+          statement_count: bucket?.statement_count ?? 0,
+          contributor_count: bucket?.authors.size ?? 0,
+        };
+      }
+    );
+
     return {
       id: t.id as string,
       title: t.title as string,
@@ -996,6 +1066,7 @@ export async function getAdminManagedTopics(): Promise<{
       contributor_count: metrics?.authors.size ?? 0,
       active_lens_count: metrics?.lenses.size ?? 0,
       featured_count: metrics?.featured_count ?? 0,
+      lens_inclinations,
     };
   });
 
