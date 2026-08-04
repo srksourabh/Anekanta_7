@@ -8,6 +8,8 @@ import type {
   SutradharCandidate,
 } from "@/lib/actions/admin";
 import { LENS_COUNT } from "@/lib/types/lenses";
+import { usePreferences } from "@/components/providers/preferences-provider";
+import { t as translate } from "@/lib/i18n";
 
 export default function TopicAssignments({
   topics,
@@ -16,6 +18,7 @@ export default function TopicAssignments({
   topics: AdminManagedTopic[];
   candidates: SutradharCandidate[];
 }) {
+  const { locale } = usePreferences();
   const [isPending, startTransition] = useTransition();
   const [selections, setSelections] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
@@ -27,14 +30,29 @@ export default function TopicAssignments({
 
   const orphanCount = topics.filter((t) => !t.sutradhar_id).length;
 
-  function handleAssign(topicId: string) {
-    const sutradharId = selections[topicId];
+  function handleAssign(topic: AdminManagedTopic) {
+    const sutradharId = selections[topic.id];
     if (!sutradharId) {
-      alert("Select a Sutradhar first.");
+      alert(translate(locale, "adminErrors.selectSutradhar"));
       return;
     }
+
+    if (
+      topic.sutradhar_id &&
+      topic.sutradhar_id !== sutradharId &&
+      topic.sutradhar_name
+    ) {
+      const ok = window.confirm(
+        translate(locale, "adminErrors.reassignConfirm").replace(
+          "{name}",
+          topic.sutradhar_name
+        )
+      );
+      if (!ok) return;
+    }
+
     startTransition(async () => {
-      const result = await assignTopicSutradhar(topicId, sutradharId);
+      const result = await assignTopicSutradhar(topic.id, sutradharId);
       if (result.error) alert(result.error);
       else window.location.reload();
     });
@@ -147,7 +165,7 @@ export default function TopicAssignments({
                   </select>
                   <button
                     type="button"
-                    onClick={() => handleAssign(topic.id)}
+                    onClick={() => handleAssign(topic)}
                     disabled={isPending || !selection || unchanged}
                     className="h-8 cursor-pointer bg-teal px-4 text-xs font-medium uppercase tracking-[0.2em] text-alabaster transition-colors duration-300 hover:bg-charcoal disabled:opacity-50"
                   >
