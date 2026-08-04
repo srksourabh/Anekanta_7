@@ -8,6 +8,7 @@ import {
   type FontBn,
   type FontEn,
 } from "@/lib/fonts";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { Sun, Moon, Monitor, Minus, Plus, Type } from "lucide-react";
 
 const FONT_SIZES = ["base", "lg", "xl"] as const;
@@ -89,6 +90,8 @@ export function HeaderControls() {
 
   return (
     <div className="flex items-center gap-1">
+      <InstallPrompt />
+
       <div
         className="flex items-center border border-charcoal/20 dark:border-alabaster/20 text-[11px] font-medium tracking-wide"
         role="group"
