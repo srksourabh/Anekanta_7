@@ -80,7 +80,7 @@ export async function getPendingSutradharApplications() {
 }
 
 /** Business-rule error strings (mirrored in i18n adminErrors.*). */
-export const SUTRADHAR_RULES = {
+const SUTRADHAR_RULES = {
   topicRequired:
     "Assign a topic when promoting to Sutradhar.",
   keepAtLeastOne:
