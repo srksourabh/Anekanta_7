@@ -61,6 +61,14 @@ function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 }
 
+/** True when a section has text or embedded media (images are otherwise stripped as "empty"). */
+function sectionHasRenderableContent(html: string): boolean {
+  const value = html?.trim() ?? "";
+  if (!value) return false;
+  if (stripHtml(value).length > 0) return true;
+  return /<img\b/i.test(value) || /<video\b/i.test(value) || /<iframe\b/i.test(value);
+}
+
 export function sectionsFromJson(raw: unknown): DetailPaperSections {
   const base = emptySections();
   if (!raw || typeof raw !== "object") return base;
@@ -98,7 +106,7 @@ export function composeSectionsHtml(
 ): string {
   return DETAIL_PAPER_SECTION_KEYS.map((key) => {
     const body = sections[key]?.trim();
-    if (!body || stripHtml(body).length === 0) return "";
+    if (!body || !sectionHasRenderableContent(body)) return "";
     const label = getSectionLabel(key, labelLocale);
     return `<section data-section="${key}"><h2>${label}</h2>${body}</section>`;
   })
@@ -128,7 +136,9 @@ export function relabelSectionsHtml(
 }
 
 export function hasSectionContent(sections: DetailPaperSections): boolean {
-  return DETAIL_PAPER_SECTION_KEYS.some((key) => stripHtml(sections[key] ?? "").length > 0);
+  return DETAIL_PAPER_SECTION_KEYS.some((key) =>
+    sectionHasRenderableContent(sections[key] ?? "")
+  );
 }
 
 export function composePlainText(
