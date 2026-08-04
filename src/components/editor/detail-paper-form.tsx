@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -26,13 +26,12 @@ interface DetailPaperFormProps {
   topicId: string;
   topicSlug: string;
   topicTitle: string;
-  lenses: LensType[];
-  initialLensId?: number | null;
-  initialShortNote?: string;
-  hideShortNote?: boolean;
-  initialLanguage?: Language;
+  topicQuestion: string;
+  lens: LensType | null;
+  initialShortNote: string;
+  initialLanguage: Language;
   initialWritingId?: string | null;
-  initialStatementId?: string | null;
+  initialStatementId: string;
   initialTitle?: string;
   initialSections?: DetailPaperSections;
   initialTranslatedBody?: string;
@@ -52,13 +51,12 @@ export function DetailPaperForm({
   topicId,
   topicSlug,
   topicTitle,
-  lenses,
-  initialLensId = null,
-  initialShortNote = "",
-  hideShortNote = false,
-  initialLanguage = "en",
+  topicQuestion,
+  lens,
+  initialShortNote,
+  initialLanguage,
   initialWritingId = null,
-  initialStatementId = null,
+  initialStatementId,
   initialTitle = "",
   initialSections,
   initialTranslatedBody = "",
@@ -68,9 +66,9 @@ export function DetailPaperForm({
   const router = useRouter();
   const { locale } = usePreferences();
 
-  const [selectedLensId, setSelectedLensId] = useState<number | null>(initialLensId);
-  const [shortNote] = useState(initialShortNote.trim());
-  const [language, setLanguage] = useState<Language>(initialLanguage);
+  const selectedLensId = lens?.id ?? null;
+  const shortNote = initialShortNote.trim();
+  const [language] = useState<Language>(initialLanguage);
   const [title, setTitle] = useState(initialTitle);
   const [sections, setSections] = useState<DetailPaperSections>(
     initialSections ?? emptySections()
@@ -80,10 +78,10 @@ export function DetailPaperForm({
   const [fileUrl, setFileUrl] = useState<string | null>(initialFileUrl);
   const [contentFormat, setContentFormat] = useState<string | null>(initialContentFormat);
   const [writingId, setWritingId] = useState<string | null>(initialWritingId);
-  const [statementId, setStatementId] = useState<string | null>(initialStatementId);
+  const [statementId] = useState<string>(initialStatementId);
   const [formState, setFormState] = useState<FormState>({ status: "idle" });
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const selectedLens = lenses.find((l) => l.id === selectedLensId) ?? null;
   const targetLanguage: Language = language === "en" ? "bn" : "en";
   const busy =
     formState.status === "saving" ||
@@ -140,7 +138,7 @@ export function DetailPaperForm({
     const isPdf = file.type === "application/pdf";
     setFileUrl(result.data.url);
     setContentFormat(isPdf ? "pdf" : "docx");
-    setFormState({ status: "success", message: "Document uploaded." });
+    setFormState({ status: "success", message: t(locale, "detailPaper.uploadSuccess") });
     e.target.value = "";
   }
 
@@ -197,7 +195,6 @@ export function DetailPaperForm({
     }
 
     setWritingId(result.data.writing_id);
-    setStatementId(result.data.statement_id);
     setFormState({
       status: "success",
       message: publish
@@ -213,6 +210,24 @@ export function DetailPaperForm({
 
   return (
     <div>
+      <nav className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium uppercase tracking-[0.15em]">
+        <Link
+          href="/"
+          className="text-teal hover:text-charcoal transition-colors duration-200"
+        >
+          {t(locale, "topic.home")}
+        </Link>
+        <span className="text-warm-grey/50" aria-hidden="true">
+          /
+        </span>
+        <Link
+          href={`/topics/${topicSlug}`}
+          className="text-warm-grey hover:text-charcoal transition-colors duration-200"
+        >
+          {topicTitle}
+        </Link>
+      </nav>
+
       <Link
         href={`/topics/${topicSlug}/contribute`}
         className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey hover:text-teal transition-colors duration-200 block mb-8"
@@ -227,90 +242,40 @@ export function DetailPaperForm({
         <h1 className="font-serif text-3xl font-normal text-charcoal max-w-[65ch]">
           {topicTitle}
         </h1>
-        {selectedLens && (
-          <p className="text-sm text-teal mt-3 uppercase tracking-[0.15em]">
-            {getLensName(selectedLens, locale)}
+        {topicQuestion && (
+          <p className="text-sm text-warm-grey mt-2 max-w-[65ch] leading-relaxed">
+            {topicQuestion}
           </p>
-        )}
-        {shortNote && (
-          <blockquote className="mt-4 border-l-2 border-teal pl-4 text-sm text-charcoal italic max-w-[65ch]">
-            {shortNote}
-          </blockquote>
         )}
       </header>
 
-      {!initialLensId && (
-        <section className="mb-10">
-          <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-4">
-            {t(locale, "detailPaper.chooseLens")}
-          </span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-            {lenses.map((lens) => {
-              const isSelected = selectedLensId === lens.id;
-              return (
-                <button
-                  key={lens.id}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setSelectedLensId(lens.id)}
-                  className={[
-                    "text-left p-4 border transition-colors duration-200 cursor-pointer",
-                    isSelected
-                      ? "border-teal bg-teal-light"
-                      : "border-charcoal/15 hover:border-charcoal/40",
-                  ].join(" ")}
-                >
-                  <span
-                    className={[
-                      "text-xs font-medium uppercase tracking-[0.15em] block",
-                      isSelected ? "text-teal" : "text-warm-grey",
-                    ].join(" ")}
-                  >
-                    {getLensName(lens, locale)}
-                  </span>
-                </button>
-              );
-            })}
+      <section className="mb-10 max-w-[65ch] space-y-6">
+        {lens && (
+          <div>
+            <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-1">
+              {t(locale, "detailPaper.prefilledLens")}
+            </span>
+            <p className="text-base text-charcoal font-medium">{getLensName(lens, locale)}</p>
+            <p className="text-sm text-warm-grey mt-1 italic">{getLensPrompt(lens, locale)}</p>
           </div>
-          {selectedLens && (
-            <p className="text-sm text-warm-grey italic mt-4 max-w-[65ch]">
-              {getLensPrompt(selectedLens, locale)}
-            </p>
-          )}
-        </section>
-      )}
+        )}
 
-      {hideShortNote && !shortNote && (
-        <p className="text-sm text-red-700 mb-8">
-          Add a short note on the contribute page before writing in detail.
-        </p>
-      )}
+        <div>
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-1">
+            {t(locale, "detailPaper.prefilledNote")}
+          </span>
+          <blockquote className="border-l-2 border-teal pl-4 text-sm text-charcoal italic leading-relaxed">
+            {shortNote}
+          </blockquote>
+        </div>
 
-      <section className="mb-8">
-        <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-3">
-          {t(locale, "detailPaper.writingIn")}
-        </span>
-        <div className="flex gap-4">
-          {(["en", "bn"] as Language[]).map((lang) => (
-            <label key={lang} className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="paper_language"
-                value={lang}
-                checked={language === lang}
-                onChange={() => {
-                  setLanguage(lang);
-                  setTranslatedBody("");
-                  setIsAutoTranslated(false);
-                }}
-                disabled={busy}
-                className="w-4 h-4 accent-teal cursor-pointer"
-              />
-              <span className="text-sm text-charcoal">
-                {lang === "en" ? t(locale, "detailPaper.english") : t(locale, "detailPaper.bengali")}
-              </span>
-            </label>
-          ))}
+        <div>
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-1">
+            {t(locale, "detailPaper.lockedLanguage")}
+          </span>
+          <p className="text-sm text-charcoal">
+            {language === "en" ? t(locale, "detailPaper.english") : t(locale, "detailPaper.bengali")}
+          </p>
         </div>
       </section>
 
@@ -333,23 +298,57 @@ export function DetailPaperForm({
       </section>
 
       <section className="mb-10">
-        <div className="flex flex-wrap items-center gap-4 mb-6">
-          <label className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
-            Upload PDF or DOCX (optional)
-          </label>
+        <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-4">
+          {t(locale, "detailPaper.thesisSection")}
+        </span>
+
+        <div className="mb-8 p-6 md:p-8 border-2 border-teal/30 bg-teal-light/40">
+          <h2 className="font-serif text-xl text-charcoal mb-2">
+            {t(locale, "detailPaper.uploadThesis")}
+          </h2>
+          <p className="text-sm text-warm-grey leading-relaxed mb-6 max-w-prose">
+            {t(locale, "detailPaper.uploadThesisHint")}
+          </p>
+
           <input
+            ref={fileInputRef}
             type="file"
             accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             disabled={busy}
             onChange={handleDocumentUpload}
-            className="text-sm text-charcoal"
+            className="sr-only"
+            id="thesis_document_upload"
           />
-          {fileUrl && (
-            <a href={fileUrl} target="_blank" rel="noopener" className="text-xs text-teal hover:underline">
-              View uploaded file
-            </a>
-          )}
+
+          <div className="flex flex-wrap items-center gap-4">
+            <Button
+              type="button"
+              disabled={busy}
+              className="h-14 px-10 text-xs"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {formState.status === "uploading"
+                ? t(locale, "detailPaper.uploadingDocument")
+                : t(locale, "detailPaper.uploadThesisButton")}
+            </Button>
+            {fileUrl && (
+              <a
+                href={fileUrl}
+                target="_blank"
+                rel="noopener"
+                className="text-sm font-medium text-teal hover:underline"
+              >
+                {t(locale, "detailPaper.viewUploadedFile")}
+              </a>
+            )}
+          </div>
         </div>
+
+        {!fileUrl && (
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey mb-6">
+            {t(locale, "detailPaper.orWriteInEditor")}
+          </p>
+        )}
 
         {!fileUrl &&
           DETAIL_PAPER_SECTION_KEYS.map((key) => (
@@ -419,7 +418,7 @@ export function DetailPaperForm({
           type="button"
           variant="ghost"
           disabled={busy}
-          onClick={() => router.push(`/topics/${topicSlug}`)}
+          onClick={() => router.push(`/topics/${topicSlug}/contribute`)}
         >
           {t(locale, "detailPaper.cancel")}
         </Button>

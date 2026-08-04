@@ -57,7 +57,10 @@
     "sutradharNote": "Sutradhar's Note",
     "synthesis": "Synthesis",
     "noActiveTopics": "No active topics at this time.",
-    "noArchivedTopics": "No archived topics yet."
+    "noArchivedTopics": "No archived topics yet.",
+    "home": "Home",
+    "selectedContribution": "Selected contribution",
+    "selectedContributionHint": "You are viewing discussion with this contribution in context."
   },
   "auth": {
     "signIn": "Sign In",
@@ -78,6 +81,35 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
+  },
+  "contribute": {
+    "myContributions": "My contributions",
+    "myContributionsSection": "My contributions on this topic",
+    "myContributionsHint": "Select a short statement to write or edit its Detail Paper.",
+    "noContributionsYet": "You have not contributed yet. Submit a short statement on the right to add your first perspective.",
+    "viewInDiscussion": "View in discussion",
+    "selectedContributionContext": "Your selected contribution",
+    "contributionCount": "{count} on this topic",
+    "hasDetailPaper": "Detail Paper",
+    "detailPaperForStatement": "Add a detailed thesis for this statement.",
+    "writeDetailPaper": "Write Detail Paper",
+    "editDetailPaper": "Edit Detail Paper",
+    "topicContext": "Topic",
+    "oneContribution": "You have one contribution on this topic.",
+    "manyContributions": "You have {count} contributions on this topic across multiple lenses.",
+    "multiLensHint": "Choose another lens below to add a new perspective, or select a lens you already used to update your short note.",
+    "chooseLens": "Choose a Lens",
+    "contributed": "contributed",
+    "lensLabel": "Lens",
+    "writingIn": "Writing in",
+    "yourStatement": "Your Statement",
+    "statementPlaceholder": "Write your perspective here…",
+    "saving": "Saving…",
+    "submitting": "Submitting…",
+    "saveChanges": "Save Changes",
+    "submitStatement": "Submit Statement",
+    "statementRequiredTitle": "Short contribution required",
+    "statementRequiredBody": "Submit a short statement on the contribute page before writing a Detail Paper."
   },
   "detailPaper": {
     "label": "Detail Paper",
@@ -113,6 +145,17 @@
     "chooseLensError": "Please choose a lens before saving.",
     "saveFailed": "Failed to save Detail Paper.",
     "draftSuccess": "Draft saved.",
-    "publishSuccess": "Detail Paper published."
+    "publishSuccess": "Detail Paper published.",
+    "prefilledLens": "Lens (from your statement)",
+    "prefilledNote": "Your short statement",
+    "lockedLanguage": "Language (from your statement)",
+    "thesisSection": "Thesis",
+    "uploadThesis": "Upload your thesis (PDF or DOCX)",
+    "uploadThesisHint": "Upload a document instead of writing in the editor below, or use both — upload first, then refine in sections.",
+    "uploadThesisButton": "Choose file to upload",
+    "uploadingDocument": "Uploading…",
+    "uploadSuccess": "Document uploaded.",
+    "viewUploadedFile": "View uploaded file",
+    "orWriteInEditor": "Or write in the section editor below"
   }
 }

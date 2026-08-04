@@ -1,12 +1,15 @@
 import { notFound } from "next/navigation";
-import { getTopicBySlug } from "@/lib/actions/topics";
+import { createClient } from "@/lib/supabase/server";
+import { getTopicBySlug, getLensTypes } from "@/lib/actions/topics";
 import { getPublishedTopicDocumentBySlug } from "@/lib/actions/closing";
 import { getTopicSynthesis } from "@/lib/actions/synthesis";
+import { getUserStatements } from "@/lib/actions/statements";
 import { TopicDetail } from "@/components/topic/topic-detail";
 import type { Metadata } from "next";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ statement?: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -25,8 +28,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function TopicDetailPage({ params }: PageProps) {
+export default async function TopicDetailPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
+  const query = await searchParams;
   const result = await getTopicBySlug(slug);
 
   if (!result.data) {
@@ -61,6 +65,33 @@ export default async function TopicDetailPage({ params }: PageProps) {
   const publishedSynthesis =
     synthResult.data?.is_published ? synthResult.data : null;
 
+  let selectedContribution = null;
+  const statementId = query.statement?.trim() ?? "";
+
+  if (statementId) {
+    const supabase = await createClient();
+    const { data: userData } = await supabase.auth.getUser();
+
+    if (userData.user) {
+      const userStmts = await getUserStatements(topic.id);
+      const matched = userStmts.data?.find((s) => s.id === statementId) ?? null;
+
+      if (matched) {
+        const lensResult = await getLensTypes();
+        const lensTypes = lensResult.data ?? [];
+        const lens = lensTypes.find((l) => l.id === matched.lens_type_id) ?? null;
+
+        if (lens) {
+          selectedContribution = {
+            id: matched.id,
+            short_text: matched.short_text,
+            lens,
+          };
+        }
+      }
+    }
+  }
+
   return (
     <TopicDetail
       topic={topic}
@@ -69,6 +100,7 @@ export default async function TopicDetailPage({ params }: PageProps) {
       totalContributors={totalContributors}
       comprehensiveDocumentHtml={publishedDoc?.ai_document ?? null}
       synthesisContent={publishedSynthesis?.content ?? null}
+      selectedContribution={selectedContribution}
     />
   );
 }

@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getTopicBySlug, getLensTypes } from "@/lib/actions/topics";
 import { getUserStatements } from "@/lib/actions/statements";
@@ -26,14 +27,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ContributePage({ params }: PageProps) {
   const { slug } = await params;
 
-  // Auth check
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) {
     redirect("/login");
   }
 
-  // Fetch topic
   const topicResult = await getTopicBySlug(slug);
   if (!topicResult.data) {
     if (topicResult.error?.includes("private closing")) {
@@ -54,15 +53,24 @@ export default async function ContributePage({ params }: PageProps) {
 
   const { topic } = topicResult.data;
 
-  // Fetch lens types
   const lensResult = await getLensTypes();
   const lenses = lensResult.data ?? [];
 
-  // Check if user already has a statement for this topic
   const stmtResult = await getUserStatements(topic.id);
   const existingStatements = stmtResult.data ?? [];
 
-  // If the topic is not accepting contributions, show a message instead of the form
+  const statementIds = existingStatements.map((s) => s.id);
+  let statementWritingLinks: { statement_id: string; writing_id: string }[] = [];
+
+  if (statementIds.length > 0) {
+    const { data: links } = await supabase
+      .from("statement_writing_links")
+      .select("statement_id, writing_id")
+      .in("statement_id", statementIds);
+
+    statementWritingLinks = (links ?? []) as { statement_id: string; writing_id: string }[];
+  }
+
   const contributionsOpen =
     topic.status === "active" &&
     (!topic.end_date || new Date(topic.end_date).getTime() > Date.now());
@@ -87,6 +95,21 @@ export default async function ContributePage({ params }: PageProps) {
 
   return (
     <main className="max-w-[1280px] mx-auto px-6 md:px-12 py-16">
+      <nav className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium uppercase tracking-[0.15em]">
+        <Link href="/" className="text-teal hover:text-charcoal transition-colors duration-200">
+          Home
+        </Link>
+        <span className="text-warm-grey/50" aria-hidden="true">
+          /
+        </span>
+        <Link
+          href={`/topics/${slug}`}
+          className="text-warm-grey hover:text-charcoal transition-colors duration-200"
+        >
+          {topic.title}
+        </Link>
+      </nav>
+
       <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-6">
         Contribute
       </span>
@@ -102,8 +125,10 @@ export default async function ContributePage({ params }: PageProps) {
       <ContributeForm
         topicId={topic.id}
         topicSlug={slug}
+        topicTitle={topic.title}
         lenses={lenses}
         existingStatements={existingStatements}
+        statementWritingLinks={statementWritingLinks}
       />
     </main>
   );

@@ -65,6 +65,16 @@ export default async function WritingReaderPage({ params }: PageProps) {
     year: "numeric",
   });
 
+  const { data: statementLink } = await supabase
+    .from("statement_writing_links")
+    .select("statement_id")
+    .eq("writing_id", writingId)
+    .maybeSingle();
+
+  const editHref = statementLink?.statement_id
+    ? `/topics/${slug}/write?statement=${statementLink.statement_id}`
+    : `/topics/${slug}/contribute`;
+
   return (
     <main className="max-w-[1280px] mx-auto px-6 md:px-12 py-16">
       <Link
@@ -130,7 +140,7 @@ export default async function WritingReaderPage({ params }: PageProps) {
       {isAuthor && topic.status === "active" && (
         <div className="mt-12 pt-8 border-t border-charcoal/15">
           <Link
-            href={`/topics/${slug}/write`}
+            href={editHref}
             className="inline-flex h-12 items-center border border-charcoal px-8 text-xs font-medium uppercase tracking-[0.2em] text-charcoal transition-colors duration-300 hover:bg-taupe"
           >
             Edit Detail Paper

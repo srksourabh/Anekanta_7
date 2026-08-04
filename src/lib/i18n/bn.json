@@ -57,7 +57,10 @@
     "sutradharNote": "সূত্রধরের নোট",
     "synthesis": "সংশ্লেষণ",
     "noActiveTopics": "এই মুহূর্তে কোনো সক্রিয় বিষয় নেই।",
-    "noArchivedTopics": "এখনো কোনো সংরক্ষিত বিষয় নেই।"
+    "noArchivedTopics": "এখনো কোনো সংরক্ষিত বিষয় নেই।",
+    "home": "হোম",
+    "selectedContribution": "নির্বাচিত অবদান",
+    "selectedContributionHint": "আপনি এই অবদানের প্রসঙ্গে আলোচনা দেখছেন।"
   },
   "auth": {
     "signIn": "সাইন ইন",
@@ -78,6 +81,35 @@
     "light": "হালকা",
     "dark": "গাঢ়",
     "system": "সিস্টেম"
+  },
+  "contribute": {
+    "myContributions": "আমার অবদান",
+    "myContributionsSection": "এই বিষয়ে আমার অবদান",
+    "myContributionsHint": "বিস্তারিত প্রবন্ধ লিখতে বা সম্পাদনা করতে একটি সংক্ষিপ্ত বিবৃতি নির্বাচন করুন।",
+    "noContributionsYet": "আপনি এখনো অবদান রাখেননি। আপনার প্রথম দৃষ্টিভঙ্গি যোগ করতে ডানদিকে একটি সংক্ষিপ্ত বিবৃতি জমা দিন।",
+    "viewInDiscussion": "আলোচনায় দেখুন",
+    "selectedContributionContext": "আপনার নির্বাচিত অবদান",
+    "contributionCount": "এই বিষয়ে {count}টি",
+    "hasDetailPaper": "বিস্তারিত প্রবন্ধ",
+    "detailPaperForStatement": "এই বিবৃতির জন্য একটি বিস্তারিত থিসিস যোগ করুন।",
+    "writeDetailPaper": "বিস্তারিত প্রবন্ধ লিখুন",
+    "editDetailPaper": "বিস্তারিত প্রবন্ধ সম্পাদনা",
+    "topicContext": "বিষয়",
+    "oneContribution": "এই বিষয়ে আপনার একটি অবদান আছে।",
+    "manyContributions": "এই বিষয়ে একাধিক দৃষ্টিকোণ জুড়ে আপনার {count}টি অবদান আছে।",
+    "multiLensHint": "নতুন দৃষ্টিভঙ্গি যোগ করতে নিচ থেকে অন্য দৃষ্টিকোণ বেছে নিন, অথবা আপনার সংক্ষিপ্ত নোট আপডেট করতে পূর্বে ব্যবহৃত দৃষ্টিকোণ নির্বাচন করুন।",
+    "chooseLens": "একটি দৃষ্টিকোণ বেছে নিন",
+    "contributed": "অবদান রাখা হয়েছে",
+    "lensLabel": "দৃষ্টিকোণ",
+    "writingIn": "লেখা হচ্ছে",
+    "yourStatement": "আপনার বিবৃতি",
+    "statementPlaceholder": "এখানে আপনার দৃষ্টিভঙ্গি লিখুন…",
+    "saving": "সংরক্ষণ হচ্ছে…",
+    "submitting": "জমা দেওয়া হচ্ছে…",
+    "saveChanges": "পরিবর্তন সংরক্ষণ",
+    "submitStatement": "বিবৃতি জমা দিন",
+    "statementRequiredTitle": "সংক্ষিপ্ত অবদান প্রয়োজন",
+    "statementRequiredBody": "বিস্তারিত প্রবন্ধ লেখার আগে অবদান পৃষ্ঠায় একটি সংক্ষিপ্ত বিবৃতি জমা দিন।"
   },
   "detailPaper": {
     "label": "বিস্তারিত প্রবন্ধ",
@@ -113,6 +145,17 @@
     "chooseLensError": "সংরক্ষণের আগে একটি দৃষ্টিকোণ বেছে নিন।",
     "saveFailed": "বিস্তারিত প্রবন্ধ সংরক্ষণ ব্যর্থ হয়েছে।",
     "draftSuccess": "খসড়া সংরক্ষিত হয়েছে।",
-    "publishSuccess": "বিস্তারিত প্রবন্ধ প্রকাশিত হয়েছে।"
+    "publishSuccess": "বিস্তারিত প্রবন্ধ প্রকাশিত হয়েছে।",
+    "prefilledLens": "দৃষ্টিকোণ (আপনার বিবৃতি থেকে)",
+    "prefilledNote": "আপনার সংক্ষিপ্ত বিবৃতি",
+    "lockedLanguage": "ভাষা (আপনার বিবৃতি থেকে)",
+    "thesisSection": "থিসিস",
+    "uploadThesis": "আপনার থিসিস আপলোড করুন (PDF বা DOCX)",
+    "uploadThesisHint": "নিচের এডিটরের বদলে একটি দলিল আপলোড করুন, অথবা উভয় ব্যবহার করুন — প্রথমে আপলোড, তারপর বিভাগে সম্পাদনা।",
+    "uploadThesisButton": "আপলোডের জন্য ফাইল বেছে নিন",
+    "uploadingDocument": "আপলোড হচ্ছে…",
+    "uploadSuccess": "দলিল আপলোড হয়েছে।",
+    "viewUploadedFile": "আপলোড করা ফাইল দেখুন",
+    "orWriteInEditor": "অথবা নিচের বিভাগ এডিটরে লিখুন"
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePreferences } from "@/components/providers/preferences-provider";
 import { t } from "@/lib/i18n";
@@ -8,6 +8,7 @@ import { Heptagon } from "@/components/heptagon/heptagon";
 import { StatusBadge } from "./status-badge";
 import type { TopicStatus } from "@/lib/types/roles";
 import type { LensType } from "@/lib/types/lenses";
+import { getLensName } from "@/lib/types/lenses";
 
 // ---------- Types ----------
 
@@ -33,6 +34,12 @@ interface Profile {
   profession: string | null;
 }
 
+interface SelectedContributionContext {
+  id: string;
+  short_text: string;
+  lens: LensType;
+}
+
 interface TopicDetailProps {
   topic: {
     id: string;
@@ -49,6 +56,7 @@ interface TopicDetailProps {
   totalContributors: number;
   comprehensiveDocumentHtml?: string | null;
   synthesisContent?: string | null;
+  selectedContribution?: SelectedContributionContext | null;
 }
 
 // ---------- Helpers ----------
@@ -90,9 +98,18 @@ export function TopicDetail({
   totalContributors,
   comprehensiveDocumentHtml = null,
   synthesisContent = null,
+  selectedContribution = null,
 }: TopicDetailProps) {
   const { locale } = usePreferences();
-  const [activeLens, setActiveLens] = useState<number | null>(null);
+  const [activeLens, setActiveLens] = useState<number | null>(() =>
+    selectedContribution ? selectedContribution.lens.id : null
+  );
+
+  useEffect(() => {
+    if (!selectedContribution) return;
+    const el = document.getElementById(`statement-${selectedContribution.id}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [selectedContribution]);
 
   const isArchived = topic.status === "archived" || topic.status === "mature";
   const canContribute =
@@ -142,6 +159,25 @@ export function TopicDetail({
 
   return (
     <main className="max-w-[1280px] mx-auto px-6 md:px-12 py-16">
+      {/* Navigation */}
+      <nav className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium uppercase tracking-[0.15em]">
+        <Link
+          href="/"
+          className="text-teal hover:text-charcoal transition-colors duration-200"
+        >
+          {t(locale, "topic.home")}
+        </Link>
+        <span className="text-warm-grey/50" aria-hidden="true">
+          /
+        </span>
+        <Link
+          href="/topics"
+          className="text-warm-grey hover:text-charcoal transition-colors duration-200"
+        >
+          {t(locale, "nav.topics")}
+        </Link>
+      </nav>
+
       {/* A. Topic header */}
       <header className="mb-12 pb-8 border-b border-charcoal/15">
         <div className="mb-4">
@@ -167,18 +203,12 @@ export function TopicDetail({
 
         {/* Contribute CTA for active topics */}
         {canContribute && (
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-6">
             <Link
               href={`/topics/${topic.slug}/contribute`}
               className="inline-flex h-10 items-center bg-teal px-6 text-xs font-medium uppercase tracking-[0.2em] text-alabaster transition-colors duration-300 hover:bg-charcoal"
             >
               {contributeLabel}
-            </Link>
-            <Link
-              href={`/topics/${topic.slug}/write`}
-              className="inline-flex h-10 items-center border border-charcoal px-6 text-xs font-medium uppercase tracking-[0.2em] text-charcoal transition-colors duration-300 hover:bg-taupe"
-            >
-              {t(locale, "detailPaper.writeInDetail")}
             </Link>
           </div>
         )}
@@ -229,8 +259,28 @@ export function TopicDetail({
         )}
       </div>
 
-      {/* C. Lens sections */}
+      {/* C. Lens sections (discussion) */}
       <div className="mb-16">
+        {selectedContribution && (
+          <aside
+            className="mb-10 border border-teal/40 bg-teal-light/30 p-5 md:p-6"
+            aria-label={t(locale, "topic.selectedContribution")}
+          >
+            <span className="text-xs font-medium uppercase tracking-[0.2em] text-teal block mb-2">
+              {t(locale, "topic.selectedContribution")}
+            </span>
+            <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-warm-grey mb-2">
+              {getLensName(selectedContribution.lens, locale)}
+            </p>
+            <blockquote className="border-l-2 border-teal pl-4 text-sm text-charcoal italic leading-relaxed mb-2">
+              {selectedContribution.short_text}
+            </blockquote>
+            <p className="text-xs text-warm-grey">
+              {t(locale, "topic.selectedContributionHint")}
+            </p>
+          </aside>
+        )}
+
         {visibleLenses.map((lensGroup) => {
           const lensName = locale === "bn" ? lensGroup.lens.name_bn : lensGroup.lens.name_en;
           const lensDesc = locale === "bn" ? lensGroup.lens.description_bn : lensGroup.lens.description_en;
@@ -265,6 +315,9 @@ export function TopicDetail({
                         className={[
                           "py-5 border-t border-charcoal/10 transition-colors duration-300 hover:bg-taupe/40 scroll-mt-24",
                           stmt.is_featured ? "border-l-2 border-l-teal pl-4" : "pl-0",
+                          selectedContribution?.id === stmt.id
+                            ? "bg-teal-light/50 ring-2 ring-teal/40 ring-inset"
+                            : "",
                         ].join(" ")}
                       >
                         <div className="flex items-start justify-between gap-4 mb-2">
