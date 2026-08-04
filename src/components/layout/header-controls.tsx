@@ -1,13 +1,42 @@
 "use client";
 
 import { usePreferences } from "@/components/providers/preferences-provider";
-import { Sun, Moon, Monitor, Minus, Plus } from "lucide-react";
+import { LOCALES, type Locale } from "@/lib/i18n";
+import {
+  FONT_BN_OPTIONS,
+  FONT_EN_OPTIONS,
+  type FontBn,
+  type FontEn,
+} from "@/lib/fonts";
+import { Sun, Moon, Monitor, Minus, Plus, Type } from "lucide-react";
 
 const FONT_SIZES = ["base", "lg", "xl"] as const;
 
+const LOCALE_LABEL: Record<Locale, string> = {
+  en: "EN",
+  hi: "हिं",
+  bn: "বাং",
+};
+
+const LOCALE_NAME: Record<Locale, string> = {
+  en: "English",
+  hi: "Hindi",
+  bn: "Bengali",
+};
+
 export function HeaderControls() {
-  const { locale, theme, fontSize, setLocale, setTheme, setFontSize } =
-    usePreferences();
+  const {
+    locale,
+    theme,
+    fontSize,
+    fontEn,
+    fontBn,
+    setLocale,
+    setTheme,
+    setFontSize,
+    setFontEn,
+    setFontBn,
+  } = usePreferences();
 
   function cycleTheme() {
     const order = ["light", "dark", "system"] as const;
@@ -29,6 +58,23 @@ export function HeaderControls() {
     }
   }
 
+  function cycleFontFamily() {
+    if (locale === "bn") {
+      const idx = FONT_BN_OPTIONS.findIndex((o) => o.id === fontBn);
+      const next = FONT_BN_OPTIONS[(idx + 1) % FONT_BN_OPTIONS.length];
+      setFontBn(next.id as FontBn);
+    } else {
+      const idx = FONT_EN_OPTIONS.findIndex((o) => o.id === fontEn);
+      const next = FONT_EN_OPTIONS[(idx + 1) % FONT_EN_OPTIONS.length];
+      setFontEn(next.id as FontEn);
+    }
+  }
+
+  const activeFontLabel =
+    locale === "bn"
+      ? FONT_BN_OPTIONS.find((o) => o.id === fontBn)?.label ?? "Font"
+      : FONT_EN_OPTIONS.find((o) => o.id === fontEn)?.label ?? "Font";
+
   const themeIcon =
     theme === "light" ? (
       <Sun size={14} />
@@ -43,38 +89,30 @@ export function HeaderControls() {
 
   return (
     <div className="flex items-center gap-1">
-      {/* Language toggle */}
-      <button
-        type="button"
-        onClick={() => {
-          const next = locale === "en" ? "bn" : "en";
-          setLocale(next);
-        }}
-        className="flex items-center gap-0 border border-charcoal/20 dark:border-alabaster/20 text-[11px] font-medium tracking-wide transition-colors duration-200 cursor-pointer"
-        aria-label={`Switch to ${locale === "en" ? "Bengali" : "English"}`}
-        title={`Switch to ${locale === "en" ? "Bengali" : "English"}`}
+      <div
+        className="flex items-center border border-charcoal/20 dark:border-alabaster/20 text-[11px] font-medium tracking-wide"
+        role="group"
+        aria-label="Language"
       >
-        <span
-          className={`px-1.5 py-1 ${
-            locale === "en"
-              ? "bg-charcoal text-alabaster dark:bg-alabaster dark:text-charcoal"
-              : "text-warm-grey dark:text-alabaster/60"
-          }`}
-        >
-          EN
-        </span>
-        <span
-          className={`px-1.5 py-1 ${
-            locale === "bn"
-              ? "bg-charcoal text-alabaster dark:bg-alabaster dark:text-charcoal"
-              : "text-warm-grey dark:text-alabaster/60"
-          }`}
-        >
-          বাং
-        </span>
-      </button>
+        {LOCALES.map((code) => (
+          <button
+            key={code}
+            type="button"
+            onClick={() => setLocale(code)}
+            className={`px-1.5 py-1 cursor-pointer transition-colors duration-200 ${
+              locale === code
+                ? "bg-charcoal text-alabaster dark:bg-alabaster dark:text-charcoal"
+                : "text-warm-grey dark:text-alabaster/60 hover:text-charcoal dark:hover:text-alabaster"
+            }`}
+            aria-pressed={locale === code}
+            aria-label={LOCALE_NAME[code]}
+            title={LOCALE_NAME[code]}
+          >
+            {LOCALE_LABEL[code]}
+          </button>
+        ))}
+      </div>
 
-      {/* Theme cycle */}
       <button
         type="button"
         onClick={cycleTheme}
@@ -85,7 +123,17 @@ export function HeaderControls() {
         {themeIcon}
       </button>
 
-      {/* Font size */}
+      <button
+        type="button"
+        onClick={cycleFontFamily}
+        className="flex items-center gap-1 border border-charcoal/20 dark:border-alabaster/20 px-2 py-1 text-[11px] text-warm-grey dark:text-alabaster/60 transition-colors duration-200 hover:text-charcoal dark:hover:text-alabaster cursor-pointer max-w-[9rem]"
+        aria-label={`Font: ${activeFontLabel}. Click to cycle.`}
+        title={`Font: ${activeFontLabel}`}
+      >
+        <Type size={12} />
+        <span className="truncate">{activeFontLabel.split(" ")[0]}</span>
+      </button>
+
       <div className="flex items-center border border-charcoal/20 dark:border-alabaster/20">
         <button
           onClick={cycleFontDown}

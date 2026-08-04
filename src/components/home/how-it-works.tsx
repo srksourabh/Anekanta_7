@@ -70,7 +70,7 @@ export function HowItWorks() {
       {/* Roles */}
       <div className="mt-16">
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey mb-8">
-          {locale === "bn" ? "ভূমিকাসমূহ" : "Roles"}
+          {t(locale, "howItWorks.rolesTitle")}
         </p>
         <div className="grid gap-8 md:grid-cols-2">
           <RoleCard

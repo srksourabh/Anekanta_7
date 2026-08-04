@@ -8,7 +8,18 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import type { Locale } from "@/lib/i18n";
+import {
+  getLocale,
+  localeLangAttr,
+  type Locale,
+} from "@/lib/i18n";
+import {
+  isFontBn,
+  isFontEn,
+  resolveFontCssVar,
+  type FontBn,
+  type FontEn,
+} from "@/lib/fonts";
 
 type Theme = "light" | "dark" | "system";
 type FontSize = "base" | "lg" | "xl";
@@ -17,18 +28,26 @@ interface Preferences {
   locale: Locale;
   theme: Theme;
   fontSize: FontSize;
+  fontEn: FontEn;
+  fontBn: FontBn;
   setLocale: (l: Locale) => void;
   setTheme: (t: Theme) => void;
   setFontSize: (f: FontSize) => void;
+  setFontEn: (f: FontEn) => void;
+  setFontBn: (f: FontBn) => void;
 }
 
 const PreferencesContext = createContext<Preferences>({
   locale: "en",
   theme: "system",
   fontSize: "base",
+  fontEn: "ibm-plex",
+  fontBn: "noto-sans",
   setLocale: () => {},
   setTheme: () => {},
   setFontSize: () => {},
+  setFontEn: () => {},
+  setFontBn: () => {},
 });
 
 export function usePreferences() {
@@ -60,7 +79,6 @@ function applyThemeClass(theme: Theme) {
   } else if (theme === "light") {
     root.classList.remove("dark");
   } else {
-    // system
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     root.classList.toggle("dark", prefersDark);
   }
@@ -74,32 +92,44 @@ function applyFontClass(fontSize: FontSize) {
   }
 }
 
+function applyFontFamily(locale: Locale, fontEn: FontEn, fontBn: FontBn) {
+  const family = resolveFontCssVar(locale, fontEn, fontBn);
+  const root = document.documentElement;
+  root.style.setProperty("--font-sans", family);
+  root.style.setProperty("--font-serif", family);
+}
+
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("en");
   const [theme, setThemeState] = useState<Theme>("system");
   const [fontSize, setFontSizeState] = useState<FontSize>("base");
+  const [fontEn, setFontEnState] = useState<FontEn>("ibm-plex");
+  const [fontBn, setFontBnState] = useState<FontBn>("noto-sans");
   const [mounted, setMounted] = useState(false);
 
-  // Hydrate from localStorage on mount
   useEffect(() => {
-    const savedLocale = readStorage<Locale>("anekanta-locale", "en");
+    const savedLocale = getLocale(readStorage<string>("anekanta-locale", "en"));
     const savedTheme = readStorage<Theme>("anekanta-theme", "system");
     const savedFontSize = readStorage<FontSize>("anekanta-font-size", "base");
+    const rawFontEn = readStorage<string>("anekanta-font-en", "ibm-plex");
+    const rawFontBn = readStorage<string>("anekanta-font-bn", "noto-sans");
+    const savedFontEn: FontEn = isFontEn(rawFontEn) ? rawFontEn : "ibm-plex";
+    const savedFontBn: FontBn = isFontBn(rawFontBn) ? rawFontBn : "noto-sans";
 
     setLocaleState(savedLocale);
     setThemeState(savedTheme);
     setFontSizeState(savedFontSize);
+    setFontEnState(savedFontEn);
+    setFontBnState(savedFontBn);
 
     applyThemeClass(savedTheme);
     applyFontClass(savedFontSize);
-
-    // Set lang attribute for accessibility
-    document.documentElement.lang = savedLocale === "bn" ? "bn" : "en";
+    applyFontFamily(savedLocale, savedFontEn, savedFontBn);
+    document.documentElement.lang = localeLangAttr(savedLocale);
 
     setMounted(true);
   }, []);
 
-  // Listen for system theme changes when theme is "system"
   useEffect(() => {
     if (!mounted || theme !== "system") return;
 
@@ -109,11 +139,15 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener("change", handler);
   }, [theme, mounted]);
 
-  const setLocale = useCallback((l: Locale) => {
-    setLocaleState(l);
-    writeStorage("anekanta-locale", l);
-    document.documentElement.lang = l === "bn" ? "bn" : "en";
-  }, []);
+  const setLocale = useCallback(
+    (l: Locale) => {
+      setLocaleState(l);
+      writeStorage("anekanta-locale", l);
+      document.documentElement.lang = localeLangAttr(l);
+      applyFontFamily(l, fontEn, fontBn);
+    },
+    [fontEn, fontBn],
+  );
 
   const setTheme = useCallback((t: Theme) => {
     setThemeState(t);
@@ -127,9 +161,38 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     applyFontClass(f);
   }, []);
 
+  const setFontEn = useCallback(
+    (f: FontEn) => {
+      setFontEnState(f);
+      writeStorage("anekanta-font-en", f);
+      applyFontFamily(locale, f, fontBn);
+    },
+    [locale, fontBn],
+  );
+
+  const setFontBn = useCallback(
+    (f: FontBn) => {
+      setFontBnState(f);
+      writeStorage("anekanta-font-bn", f);
+      applyFontFamily(locale, fontEn, f);
+    },
+    [locale, fontEn],
+  );
+
   return (
     <PreferencesContext.Provider
-      value={{ locale, theme, fontSize, setLocale, setTheme, setFontSize }}
+      value={{
+        locale,
+        theme,
+        fontSize,
+        fontEn,
+        fontBn,
+        setLocale,
+        setTheme,
+        setFontSize,
+        setFontEn,
+        setFontBn,
+      }}
     >
       {children}
     </PreferencesContext.Provider>

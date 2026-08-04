@@ -1,5 +1,3 @@
-import type { Language } from "./roles";
-
 export interface LensType {
   id: number;
   name_en: string;
@@ -13,14 +11,15 @@ export interface LensType {
 
 export const LENS_COUNT = 7;
 
-export function getLensName(lens: LensType, locale: Language): string {
+/** UI locale may include "hi"; lens copy is en/bn only, so non-bn falls back to English. */
+export function getLensName(lens: LensType, locale: string): string {
   return locale === "bn" ? lens.name_bn : lens.name_en;
 }
 
-export function getLensPrompt(lens: LensType, locale: Language): string {
+export function getLensPrompt(lens: LensType, locale: string): string {
   return locale === "bn" ? lens.prompt_text_bn : lens.prompt_text_en;
 }
 
-export function getLensDescription(lens: LensType, locale: Language): string {
+export function getLensDescription(lens: LensType, locale: string): string {
   return locale === "bn" ? lens.description_bn : lens.description_en;
 }

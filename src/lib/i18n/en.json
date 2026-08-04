@@ -20,33 +20,25 @@
   "howItWorks": {
     "title": "How It Works",
     "subtitle": "Anekanta transforms complex questions into structured, multi-perspective explorations. Here is the full journey — from topic to archive.",
-
     "step1Title": "1. A Topic Is Proposed",
     "step1Desc": "Anyone can propose a meaningful question for exploration. A good topic is one where thoughtful people genuinely disagree — not a factual question with one right answer, but an inquiry where multiple perspectives illuminate different truths. Proposals are reviewed by the Anekanta team to ensure they are well-framed and open to multi-lens exploration.",
-
     "step2Title": "2. Seven Lenses Are Opened",
     "step2Desc": "Every topic is explored through seven lenses, inspired by the Jain philosophical principle of Anekantavada (the doctrine of many-sidedness). The lenses are: Agree, Disagree, Agree and Disagree Both, Complex, Agree and Complex, Disagree and Complex, and Agree Disagree and Complex. Each lens has a specific prompt that begins with 'In some respects...' — a reminder that every position is partial and situated.",
-
     "step3Title": "3. Drashtas Contribute",
     "step3Desc": "A Drashta (দ্রষ্টা — one who sees) is any contributor who adds their perspective. Each Drashta chooses one of the seven lenses and writes a short statement (up to 500 characters) from within that viewpoint. You do not argue against others — you speak from the lens you have chosen. One person, one lens, one statement per topic. Drashtas may also submit long-form writings that provide deeper context for their position.",
-
     "step4Title": "4. The Sutradhar Curates",
     "step4Desc": "A Sutradhar (সূত্রধর — the one who holds the thread) is the curator of a topic. The Sutradhar is not a moderator who removes content, but a guide who shapes the dialogue. They can feature outstanding statements, move misplaced contributions to a more fitting lens, and hide content that violates community guidelines (with a stated reason). The Sutradhar watches the conversation develop over six months and ensures each lens receives thoughtful attention.",
-
     "step5Title": "5. Synthesis and Archive",
     "step5Desc": "After six months (or when the topic reaches maturity), the Sutradhar writes a synthesis document — a reflective essay that weaves together the threads of all seven lenses. The synthesis does not declare a winner; it maps the landscape of perspectives, noting tensions, resonances, surprises, and emerging patterns. The topic then moves to the archive, becoming a permanent knowledge object that anyone can read.",
-
     "sutradharTitle": "The Role of the Sutradhar",
     "sutradharDesc": "The Sutradhar is the intellectual custodian of a topic. Unlike a moderator, the Sutradhar does not merely enforce rules — they actively shape the quality of dialogue. Their responsibilities include: framing the initial inquiry so it invites depth rather than debate; curating contributions by featuring exceptional statements and gently relocating misplaced ones; monitoring the balance across all seven lenses; and ultimately producing a synthesis that does justice to the full range of perspectives. To become a Sutradhar, you apply through the platform. Approval is based on your demonstrated ability to hold complexity without collapsing it into a single viewpoint.",
-
     "drashtaTitle": "The Role of the Drashta",
     "drashtaDesc": "A Drashta is any registered user who contributes a perspective to a topic. The word comes from Sanskrit, meaning 'one who sees' — because every contribution is an act of seeing from a particular vantage point. As a Drashta, you select one of the seven lenses and write a concise statement from within it. Your statement is not a rebuttal or a debate point — it is a sincere articulation of what you see from that angle. You may write in English or Bengali. You may also submit longer writings that elaborate on your perspective. Your statement remains editable while the topic is active, and becomes permanent once the topic is archived.",
-
     "lensesTitle": "The Seven Lenses",
     "lensesDesc": "The seven lenses are the structural heart of Anekanta. They are not positions to defend but viewpoints to inhabit. Agree — you see genuine merit in the proposition. Disagree — you see genuine problems with it. Agree and Disagree Both — you see simultaneous merit and problems depending on conditions. Complex — you believe the question itself resists simple yes/no treatment. Agree and Complex — you lean toward support but recognise irreducible complexity. Disagree and Complex — you lean toward opposition but recognise irreducible complexity. Agree, Disagree and Complex — you see support, opposition, and complexity woven together inseparably.",
-
     "lifecycleTitle": "Topic Lifecycle",
-    "lifecycleDesc": "Every topic follows a clear lifecycle. It begins as a proposal, reviewed and approved by the team. Once approved and a Sutradhar is assigned, the topic becomes active for approximately six months. During this active phase, Drashtas contribute statements and writings. When the dialogue reaches maturity — or the six-month window closes — the Sutradhar writes the synthesis. The topic then moves to the archive, where it becomes a permanent, searchable knowledge object. Archived topics cannot accept new statements, but they remain fully readable as a record of structured inquiry."
+    "lifecycleDesc": "Every topic follows a clear lifecycle. It begins as a proposal, reviewed and approved by the team. Once approved and a Sutradhar is assigned, the topic becomes active for approximately six months. During this active phase, Drashtas contribute statements and writings. When the dialogue reaches maturity — or the six-month window closes — the Sutradhar writes the synthesis. The topic then moves to the archive, where it becomes a permanent, searchable knowledge object. Archived topics cannot accept new statements, but they remain fully readable as a record of structured inquiry.",
+    "rolesTitle": "Roles"
   },
   "topic": {
     "active": "Active",
@@ -80,7 +72,8 @@
     "fontSize": "Font size",
     "light": "Light",
     "dark": "Dark",
-    "system": "System"
+    "system": "System",
+    "fontFamily": "Font"
   },
   "contribute": {
     "myContributions": "My contributions",
@@ -157,5 +150,58 @@
     "uploadSuccess": "Document uploaded.",
     "viewUploadedFile": "View uploaded file",
     "orWriteInEditor": "Or write in the section editor below"
+  },
+  "footer": {
+    "tagline": "Structured dialogue across seven viewpoints",
+    "privacy": "Privacy Policy",
+    "contact": "Contact",
+    "terms": "Terms of Use",
+    "statutory": "Statutory Information",
+    "legal": "Legal"
+  },
+  "legal": {
+    "lastUpdated": "Last updated",
+    "privacyTitle": "Privacy Policy",
+    "privacyIntro": "This Privacy Policy explains how Anekanta collects, uses, and protects information when you use our structured dialogue platform.",
+    "privacyDataTitle": "Information we collect",
+    "privacyDataBody": "We collect account details you provide (such as name and email), content you contribute (statements, writings, and profile information), and basic technical data needed to operate the service (such as session and security logs).",
+    "privacyUseTitle": "How we use information",
+    "privacyUseBody": "We use your information to operate the platform, authenticate accounts, display contributions, moderate content, send transactional emails (for example invites and notifications), and improve reliability and safety.",
+    "privacyShareTitle": "Sharing",
+    "privacyShareBody": "We do not sell personal data. We may share information with infrastructure providers that process data on our behalf (hosting, authentication, email), or when required by law.",
+    "privacyRightsTitle": "Your rights",
+    "privacyRightsBody": "You may request access, correction, or deletion of your personal data by contacting us. Some content you publish in active or archived topics may remain visible as part of the public dialogue record unless removal is required by policy or law.",
+    "privacyContactTitle": "Contact",
+    "privacyContactBody": "For privacy requests, use the Contact page or email the address listed in Statutory Information.",
+    "contactTitle": "Contact",
+    "contactIntro": "Questions about Anekanta, contributions, or your account can be sent to the team using the details below.",
+    "contactEmailLabel": "Email",
+    "contactEmail": "hello@anekanta.in",
+    "contactResponse": "We aim to respond within a few business days.",
+    "contactTopicsTitle": "What to include",
+    "contactTopicsBody": "Please include your registered email (if any), the topic URL if relevant, and a short description of your request.",
+    "termsTitle": "Terms of Use",
+    "termsIntro": "By using Anekanta you agree to participate in good faith in structured, multi-perspective dialogue.",
+    "termsConductTitle": "Conduct",
+    "termsConductBody": "Do not harass others, post illegal content, impersonate others, or attempt to disrupt the service. Sutradhars may hide or relocate contributions that violate community guidelines, with a stated reason.",
+    "termsContentTitle": "Your content",
+    "termsContentBody": "You retain rights to content you submit. You grant Anekanta a licence to host, display, translate (where offered), and archive your contributions as part of the platform.",
+    "termsAccountsTitle": "Accounts",
+    "termsAccountsBody": "You are responsible for activity under your account. We may suspend accounts that abuse the service or violate these terms.",
+    "termsChangesTitle": "Changes",
+    "termsChangesBody": "We may update these terms. Continued use after changes constitutes acceptance of the revised terms.",
+    "statutoryTitle": "Statutory Information",
+    "statutoryIntro": "Entity and registration details for Anekanta. Placeholder values below will be replaced when registration is complete.",
+    "statutoryEntityLabel": "Legal entity",
+    "statutoryEntity": "Anekanta (registration pending)",
+    "statutoryCinLabel": "CIN / Registration number",
+    "statutoryCin": "[Placeholder — CIN / registration number]",
+    "statutoryGstLabel": "GSTIN",
+    "statutoryGst": "[Placeholder — GSTIN]",
+    "statutoryAddressLabel": "Registered address",
+    "statutoryAddress": "[Placeholder — registered office address]",
+    "statutoryEmailLabel": "Official email",
+    "statutoryEmail": "legal@anekanta.in",
+    "statutoryNote": "These identifiers are placeholders and do not constitute a claim of completed statutory registration."
   }
 }

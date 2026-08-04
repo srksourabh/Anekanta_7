@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap');
-
 @import "tailwindcss";
 
 @theme {
@@ -11,9 +9,9 @@
   --color-teal: #2B6B5E;
   --color-teal-light: #E8F0EE;
 
-  /* Font families */
-  --font-serif: "Playfair Display", "Noto Serif Bengali", Georgia, serif;
-  --font-sans: "Inter", "Noto Sans Bengali", system-ui, sans-serif;
+  /* Font families - overridden at runtime by preferences (next/font CSS vars) */
+  --font-serif: var(--font-source-serif), var(--font-noto-serif-bn), Georgia, serif;
+  --font-sans: var(--font-ibm-plex), var(--font-noto-sans-bn), system-ui, sans-serif;
 
   /* Border radius */
   --radius-none: 0px;
@@ -30,7 +28,7 @@
 
 @layer base {
   html {
-    font-family: "Inter", "Noto Sans Bengali", system-ui, sans-serif;
+    font-family: var(--font-sans), system-ui, sans-serif;
     background-color: #F9F8F6;
     color: #1A1A1A;
   }
@@ -47,7 +45,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: "Playfair Display", "Noto Serif Bengali", Georgia, serif;
+    font-family: var(--font-serif), Georgia, serif;
     line-height: 1.25;
   }
 
@@ -125,13 +123,13 @@
 }
 
 .prose-editor h2 {
-  font-family: "Playfair Display", "Noto Serif Bengali", Georgia, serif;
+  font-family: var(--font-serif), Georgia, serif;
   font-size: 1.5rem;
   margin: 1.25rem 0 0.5rem;
 }
 
 .prose-editor h3 {
-  font-family: "Playfair Display", "Noto Serif Bengali", Georgia, serif;
+  font-family: var(--font-serif), Georgia, serif;
   font-size: 1.25rem;
   margin: 1rem 0 0.5rem;
 }
@@ -175,13 +173,13 @@
 }
 
 .writing-body h2 {
-  font-family: "Playfair Display", "Noto Serif Bengali", Georgia, serif;
+  font-family: var(--font-serif), Georgia, serif;
   font-size: 1.5rem;
   margin: 1.5rem 0 0.75rem;
 }
 
 .writing-body h3 {
-  font-family: "Playfair Display", "Noto Serif Bengali", Georgia, serif;
+  font-family: var(--font-serif), Georgia, serif;
   font-size: 1.25rem;
   margin: 1.25rem 0 0.5rem;
 }

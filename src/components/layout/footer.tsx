@@ -23,9 +23,7 @@ export default function Footer() {
             <p className="font-serif text-xl font-semibold">Anekanta</p>
           </div>
           <p className="mt-2 text-sm text-alabaster/60">
-            {locale === "bn"
-              ? "সাতটি দৃষ্টিভঙ্গি জুড়ে কাঠামোবদ্ধ সংলাপ"
-              : "Structured dialogue across seven viewpoints"}
+            {t(locale, "footer.tagline")}
           </p>
         </div>
 
@@ -47,6 +45,33 @@ export default function Footer() {
             className="text-sm text-alabaster/60 transition-colors duration-300 hover:text-alabaster"
           >
             {t(locale, "nav.becomeSutradhar")}
+          </Link>
+        </nav>
+
+        <nav className="flex flex-col gap-3" aria-label={t(locale, "footer.legal")}>
+          <Link
+            href="/privacy"
+            className="text-sm text-alabaster/60 transition-colors duration-300 hover:text-alabaster"
+          >
+            {t(locale, "footer.privacy")}
+          </Link>
+          <Link
+            href="/terms"
+            className="text-sm text-alabaster/60 transition-colors duration-300 hover:text-alabaster"
+          >
+            {t(locale, "footer.terms")}
+          </Link>
+          <Link
+            href="/statutory"
+            className="text-sm text-alabaster/60 transition-colors duration-300 hover:text-alabaster"
+          >
+            {t(locale, "footer.statutory")}
+          </Link>
+          <Link
+            href="/contact"
+            className="text-sm text-alabaster/60 transition-colors duration-300 hover:text-alabaster"
+          >
+            {t(locale, "footer.contact")}
           </Link>
         </nav>
       </div>
