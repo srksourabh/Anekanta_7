@@ -1,21 +1,32 @@
+import Link from "next/link";
 import { getAdminStats, getGlobalModerationLog } from "@/lib/actions/admin";
 
 export default async function AdminDashboard() {
   const [statsResult, logResult] = await Promise.all([
     getAdminStats(),
-    getGlobalModerationLog(10),
+    getGlobalModerationLog(8),
   ]);
 
   const stats = statsResult.data;
   const log = logResult.data;
 
-  const statItems = stats
+  const primary = stats
     ? [
-        { label: "Total Users", value: stats.totalUsers },
-        { label: "Pending Sutradhar Apps", value: stats.pendingSutradharApps },
-        { label: "Pending Topic Apps", value: stats.pendingTopicApps },
-        { label: "Active Topics", value: stats.activeTopics },
-        { label: "Total Statements", value: stats.totalStatements },
+        { label: "Users", value: stats.totalUsers },
+        { label: "Sutradhars", value: stats.sutradharUsers },
+        { label: "Active", value: stats.activeTopics },
+        { label: "Orphans", value: stats.orphanTopics },
+        { label: "Suggestions", value: stats.pendingTopicApps },
+        { label: "Statements", value: stats.totalStatements },
+      ]
+    : [];
+
+  const secondary = stats
+    ? [
+        { label: "Admins", value: stats.adminUsers },
+        { label: "Approved topics", value: stats.approvedTopics },
+        { label: "Closed", value: stats.closedTopics },
+        { label: "Sutradhar apps", value: stats.pendingSutradharApps },
       ]
     : [];
 
@@ -23,49 +34,74 @@ export default async function AdminDashboard() {
     <div>
       <h1 className="font-serif text-3xl font-semibold">Admin Dashboard</h1>
 
-      <div className="mt-8 grid grid-cols-2 gap-6 md:grid-cols-5">
-        {statItems.map((item) => (
-          <div key={item.label} className="border-t border-charcoal/10 pt-4">
-            <p className="text-3xl font-semibold text-charcoal">{item.value}</p>
-            <p className="mt-1 text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
+      <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-t border-charcoal/10 pt-4">
+        {primary.map((item) => (
+          <div key={item.label} className="min-w-[4.5rem]">
+            <p className="text-2xl font-semibold tabular-nums text-charcoal">
+              {item.value}
+            </p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-warm-grey">
               {item.label}
             </p>
           </div>
         ))}
       </div>
 
-      <div className="mt-12">
+      {secondary.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-warm-grey">
+          {secondary.map((item) => (
+            <span key={item.label}>
+              {item.label}:{" "}
+              <span className="font-medium text-charcoal">{item.value}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-8 flex flex-wrap gap-3 text-xs font-medium uppercase tracking-[0.2em]">
+        <Link href="/admin/topics" className="text-teal hover:text-charcoal">
+          Topics &amp; suggestions
+        </Link>
+        <Link href="/admin/moderation" className="text-teal hover:text-charcoal">
+          Full moderation log
+        </Link>
+        <Link href="/admin/users" className="text-teal hover:text-charcoal">
+          Users
+        </Link>
+      </div>
+
+      <div className="mt-10">
         <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
-          Recent Moderation Actions
+          Recent activity
         </h2>
         {log && log.length > 0 ? (
-          <div className="mt-4 space-y-0">
-            {log.map((event: Record<string, unknown>) => (
+          <div className="mt-3 space-y-0">
+            {log.map((event) => (
               <div
-                key={event.id as string}
-                className="flex items-baseline justify-between border-t border-charcoal/10 py-3"
+                key={event.id}
+                className="flex items-baseline justify-between gap-4 border-t border-charcoal/10 py-2.5"
               >
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <span className="text-sm font-medium text-charcoal">
-                    {String(event.action)}
+                    {event.action}
                   </span>
                   <span className="ml-2 text-sm text-warm-grey">
-                    on {String(event.target_type)}
+                    {event.topic_title || event.target_type}
                   </span>
-                  {event.reason ? (
-                    <span className="ml-2 text-sm italic text-warm-grey">
-                      — {String(event.reason)}
+                  {event.actor_name ? (
+                    <span className="ml-2 text-xs text-warm-grey">
+                      by {event.actor_name}
                     </span>
                   ) : null}
                 </div>
-                <span className="text-xs text-warm-grey">
-                  {new Date(event.created_at as string).toLocaleDateString()}
+                <span className="shrink-0 text-xs text-warm-grey">
+                  {new Date(event.created_at).toLocaleDateString()}
                 </span>
               </div>
             ))}
           </div>
         ) : (
-          <p className="mt-4 text-sm text-warm-grey">No moderation actions yet.</p>
+          <p className="mt-3 text-sm text-warm-grey">No activity recorded yet.</p>
         )}
       </div>
     </div>
