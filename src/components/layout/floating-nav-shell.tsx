@@ -41,7 +41,7 @@ export function FloatingNavShell({ children }: FloatingNavShellProps) {
       <div className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-6 md:pt-4">
         <header
           className={[
-            "floating-nav pointer-events-auto mx-auto flex max-w-[1280px] items-center justify-between",
+            "floating-nav pointer-events-auto mx-auto flex max-w-[1280px] items-center justify-between gap-3 md:gap-4",
             "border border-white/40 bg-alabaster/55 shadow-[0_8px_32px_rgba(26,26,26,0.08)]",
             "backdrop-blur-xl backdrop-saturate-150",
             "dark:border-white/10 dark:bg-charcoal/45 dark:shadow-[0_8px_32px_rgba(0,0,0,0.35)]",

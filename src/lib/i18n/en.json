@@ -5,6 +5,7 @@
     "profile": "Profile",
     "signIn": "Sign In",
     "dashboard": "Dashboard",
+    "howToUse": "How to use",
     "sutradharZone": "Sutradhar Zone",
     "admin": "Admin Zone",
     "becomeSutradhar": "Become a Sutradhar"
@@ -171,8 +172,10 @@
   },
   "footer": {
     "tagline": "Structured dialogue across seven viewpoints",
+    "explore": "Explore",
     "privacy": "Privacy Policy",
     "contact": "Contact",
+    "contactHint": "For account, privacy, or content questions — include your registered email when relevant.",
     "terms": "Terms of Use",
     "statutory": "Statutory Information",
     "legal": "Legal"
