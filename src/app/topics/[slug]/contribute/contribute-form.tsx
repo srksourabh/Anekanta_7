@@ -233,7 +233,7 @@ export function ContributeForm({
             <p className="text-sm text-red-700 mb-6">{formState.message}</p>
           )}
 
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <Button type="submit" disabled={isSubmitting || charCount > charLimit}>
               {isSubmitting
                 ? isEditing
@@ -246,6 +246,22 @@ export function ContributeForm({
             <Button
               type="button"
               variant="secondary"
+              disabled={isSubmitting || !selectedLensId || !statementText.trim()}
+              onClick={() => {
+                const params = new URLSearchParams();
+                if (selectedLensId) params.set("lens", String(selectedLensId));
+                if (statementText.trim()) {
+                  params.set("note", encodeURIComponent(statementText.trim()));
+                }
+                params.set("lang", language);
+                router.push(`/topics/${topicSlug}/write?${params.toString()}`);
+              }}
+            >
+              Write in Detail
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
               disabled={isSubmitting}
               onClick={() => router.push(`/topics/${topicSlug}`)}
             >

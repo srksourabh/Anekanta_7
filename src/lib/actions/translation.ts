@@ -2,12 +2,84 @@
 
 import { createClient } from "@/lib/supabase/server";
 
+const CHUNK_SIZE = 4500;
+
+function chunkHtml(html: string): string[] {
+  if (html.length <= CHUNK_SIZE) return [html];
+
+  const chunks: string[] = [];
+  const parts = html.split(/(<\/p>|<\/h2>|<\/h3>|<\/blockquote>|<\/li>)/i);
+  let current = "";
+
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i] ?? "";
+    if (current.length + part.length > CHUNK_SIZE && current) {
+      chunks.push(current);
+      current = part;
+    } else {
+      current += part;
+    }
+  }
+
+  if (current) chunks.push(current);
+  return chunks.length > 0 ? chunks : [html];
+}
+
+async function translateViaGoogle(
+  text: string,
+  from: "en" | "bn",
+  to: "en" | "bn"
+): Promise<{ translated: string; error?: string }> {
+  const apiKey = process.env.GOOGLE_TRANSLATE_API_KEY;
+  if (!apiKey) {
+    return {
+      translated: "",
+      error:
+        "Translation is not configured. Set GOOGLE_TRANSLATE_API_KEY to enable EN↔BN translation.",
+    };
+  }
+
+  const chunks = chunkHtml(text);
+  const translatedChunks: string[] = [];
+
+  for (const chunk of chunks) {
+    const url = `https://translation.googleapis.com/language/translate/v2?key=${apiKey}`;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        q: chunk,
+        source: from,
+        target: to,
+        format: "html",
+      }),
+    });
+
+    if (!response.ok) {
+      const detail = await response.text();
+      return {
+        translated: "",
+        error: `Translation API error (${response.status}): ${detail.slice(0, 200)}`,
+      };
+    }
+
+    const json = (await response.json()) as {
+      data?: { translations?: { translatedText: string }[] };
+    };
+
+    const translatedText = json.data?.translations?.[0]?.translatedText;
+    if (!translatedText) {
+      return { translated: "", error: "Translation API returned an empty result." };
+    }
+
+    translatedChunks.push(translatedText);
+  }
+
+  return { translated: translatedChunks.join("") };
+}
+
 // ---------------------------------------------------------------------------
 // translateText
-//
-// MVP placeholder — returns the original text unchanged.
-// Swap the body of this function for a Google Cloud Translation API call
-// when the integration is ready (the signature and return type stay the same).
 // ---------------------------------------------------------------------------
 
 export async function translateText(
@@ -23,16 +95,7 @@ export async function translateText(
     return { translated: "" };
   }
 
-  // TODO: Replace this block with Google Cloud Translation API call.
-  // Example integration point:
-  //   const response = await translationClient.translate(text, { from, to });
-  //   return { translated: response.translatedText };
-  //
-  // For now, return the original text so the rest of the system works end-to-end.
-  return {
-    translated: text,
-    error: "Auto-translation is not yet connected. The original text is shown as a placeholder.",
-  };
+  return translateViaGoogle(text, from, to);
 }
 
 // ---------------------------------------------------------------------------
@@ -54,7 +117,6 @@ export async function saveTranslationEdit(
     return { data: null, error: "Statement ID and translated text are required." };
   }
 
-  // Verify the caller owns the statement
   const { data: stmt, error: stmtError } = await supabase
     .from("statements")
     .select("id, author_id")

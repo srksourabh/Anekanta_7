@@ -36,6 +36,19 @@ export default async function ContributePage({ params }: PageProps) {
   // Fetch topic
   const topicResult = await getTopicBySlug(slug);
   if (!topicResult.data) {
+    if (topicResult.error?.includes("private closing")) {
+      return (
+        <main className="max-w-[680px] mx-auto px-6 md:px-12 py-16">
+          <h1 className="font-serif text-3xl font-normal text-charcoal mb-4">
+            Topic in private closing
+          </h1>
+          <p className="text-warm-grey text-base leading-relaxed">
+            This topic has expired and is only visible to its Sutradhar until published
+            to the archive.
+          </p>
+        </main>
+      );
+    }
     notFound();
   }
 
@@ -49,8 +62,12 @@ export default async function ContributePage({ params }: PageProps) {
   const stmtResult = await getUserStatement(topic.id);
   const existingStatement = stmtResult.data ?? null;
 
-  // If the topic is not active, show a message instead of the form
-  if (topic.status !== "active") {
+  // If the topic is not accepting contributions, show a message instead of the form
+  const contributionsOpen =
+    topic.status === "active" &&
+    (!topic.end_date || new Date(topic.end_date).getTime() > Date.now());
+
+  if (!contributionsOpen) {
     return (
       <main className="max-w-[680px] mx-auto px-6 md:px-12 py-16">
         <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-6">
@@ -60,9 +77,9 @@ export default async function ContributePage({ params }: PageProps) {
           Contributions are closed
         </h1>
         <p className="text-warm-grey text-base leading-relaxed">
-          This topic is currently <strong>{topic.status}</strong> and no longer
-          accepting new statements. You can still read the contributions on the
-          topic page.
+          This topic is no longer accepting new statements
+          {topic.status === "active" ? " (expiry has passed)" : ` (status: ${topic.status})`}.
+          You can still read the contributions on the topic page when it is public.
         </p>
       </main>
     );

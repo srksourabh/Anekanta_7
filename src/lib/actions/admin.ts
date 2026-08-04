@@ -2,7 +2,14 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { Resend } from "resend";
 import type { GlobalRole } from "@/lib/types/roles";
+import { isSutradhar } from "@/lib/types/roles";
+import {
+  buildSutradharInviteHtml,
+  buildSutradharInviteSubject,
+  buildSutradharInviteText,
+} from "@/lib/email/sutradhar-invitation";
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -11,15 +18,33 @@ async function requireAdmin() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("global_role")
+    .select("global_role, name, email")
     .eq("id", user.id)
     .single();
 
   if (!profile || profile.global_role !== "admin") {
-    return { supabase: null, userId: null, error: "Unauthorized" };
+    return { supabase: null, userId: null, profile: null, error: "Unauthorized" };
   }
 
-  return { supabase, userId: user.id, error: null };
+  return { supabase, userId: user.id, profile, error: null };
+}
+
+async function requireAdminOrSutradhar() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("global_role, name, email")
+    .eq("id", user.id)
+    .single();
+
+  if (!profile || !isSutradhar(profile.global_role as GlobalRole)) {
+    return { supabase: null, userId: null, profile: null, error: "Unauthorized" };
+  }
+
+  return { supabase, userId: user.id, profile, error: null };
 }
 
 export async function getPendingSutradharApplications() {
@@ -123,31 +148,125 @@ export async function changeUserRole(userId: string, newRole: GlobalRole) {
   return { error: dbError?.message || null };
 }
 
-export async function sendSutradharInvitation(email: string, note: string) {
-  const { supabase, error } = await requireAdmin();
-  if (error || !supabase) return { error };
+export async function sendSutradharInvitation(payload: {
+  recipientEmail: string;
+  recipientName: string;
+  topicTitle: string;
+  whyYou: string;
+  senderName: string;
+  subject?: string;
+  bodyText?: string;
+}) {
+  const { profile, error } = await requireAdminOrSutradhar();
+  if (error || !profile) return { error: error ?? "Unauthorized", data: null };
 
-  // Check if user already exists
-  const { data: existing } = await supabase
-    .from("profiles")
-    .select("id, global_role")
-    .eq("email", email)
-    .single();
+  const recipientEmail = payload.recipientEmail.trim().toLowerCase();
+  const recipientName = payload.recipientName.trim();
+  const topicTitle = payload.topicTitle.trim();
+  const whyYou = payload.whyYou.trim();
+  const senderName = payload.senderName.trim() || (profile.name as string) || "Anekanta Curator";
 
-  if (existing) {
-    // User exists — promote directly
-    const { error: roleError } = await supabase
-      .from("profiles")
-      .update({ global_role: "sutradhar" })
-      .eq("id", existing.id);
-
-    return { error: roleError?.message || null };
+  if (!recipientEmail || !recipientName || !topicTitle || !whyYou) {
+    return {
+      error: "Recipient name, email, topic, and “Why you” note are required.",
+      data: null,
+    };
   }
 
-  // User doesn't exist — create a pending invitation record
-  // They'll be auto-approved when they sign up
-  // For MVP, we just return a message to invite them manually
-  return { error: null, data: { message: `No account found for ${email}. Ask them to sign up first, then promote them.` } };
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    return {
+      error: "Email is not configured. Set RESEND_API_KEY in the environment.",
+      data: null,
+    };
+  }
+
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "https://anekanta-7.vercel.app").replace(
+    /\/$/,
+    ""
+  );
+  const from =
+    process.env.RESEND_FROM_EMAIL ?? "Anekanta <noreply@ultimatesolutions.in>";
+
+  const fields = {
+    recipientName,
+    recipientEmail,
+    topicTitle,
+    whyYou,
+    senderName,
+    appUrl,
+  };
+
+  const subject =
+    payload.subject?.trim() || buildSutradharInviteSubject(topicTitle);
+  const text = payload.bodyText?.trim() || buildSutradharInviteText(fields);
+  const html = payload.bodyText?.trim()
+    ? `<!DOCTYPE html><html><body style="font-family:Georgia,serif;line-height:1.6;color:#1A1A1A;max-width:640px;margin:0 auto;padding:24px;white-space:pre-wrap;">${text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(
+          /(https?:\/\/[^\s]+)/g,
+          '<a href="$1">$1</a>'
+        )}</body></html>`
+    : buildSutradharInviteHtml(fields);
+
+  try {
+    const resend = new Resend(apiKey);
+    const { data, error: sendError } = await resend.emails.send({
+      from,
+      to: [recipientEmail],
+      subject,
+      text,
+      html,
+      replyTo: (profile.email as string | null) ?? undefined,
+    });
+
+    if (sendError) {
+      return { error: sendError.message, data: null };
+    }
+
+    return {
+      error: null,
+      data: {
+        message: `Invitation sent to ${recipientEmail}.`,
+        emailId: data?.id ?? null,
+      },
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to send invitation.";
+    return { error: message, data: null };
+  }
+}
+
+export async function getInviteContext() {
+  const { supabase, profile, error } = await requireAdminOrSutradhar();
+  if (error || !supabase || !profile) {
+    return { data: null, error: error ?? "Unauthorized" };
+  }
+
+  const { data: topics, error: topicError } = await supabase
+    .from("topics")
+    .select("id, title, status")
+    .in("status", ["approved", "active"])
+    .order("title", { ascending: true });
+
+  if (topicError) {
+    return { data: null, error: topicError.message };
+  }
+
+  return {
+    data: {
+      senderName: (profile.name as string) || "Anekanta Curator",
+      senderEmail: (profile.email as string) || "",
+      topics: (topics ?? []) as { id: string; title: string; status: string }[],
+      appUrl: (process.env.NEXT_PUBLIC_APP_URL ?? "https://anekanta-7.vercel.app").replace(
+        /\/$/,
+        ""
+      ),
+    },
+    error: null,
+  };
 }
 
 export async function getGlobalModerationLog(limit = 50) {

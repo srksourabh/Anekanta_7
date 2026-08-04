@@ -1,18 +1,31 @@
+"use client";
+
+import Link from "next/link";
+import { usePreferences } from "@/components/providers/preferences-provider";
+import { t } from "@/lib/i18n";
+
 interface StatementCardProps {
+  authorId: string;
   authorName: string;
   profession: string | null;
   statementText: string;
   isFeatured: boolean;
   sourceLanguage: string;
+  topicSlug: string;
+  writingId: string | null;
 }
 
 export function StatementCard({
+  authorId,
   authorName,
   profession,
   statementText,
   isFeatured,
   sourceLanguage,
+  topicSlug,
+  writingId,
 }: StatementCardProps) {
+  const { locale } = usePreferences();
   const langLabel = sourceLanguage === "bn" ? "BN" : "EN";
 
   return (
@@ -42,18 +55,20 @@ export function StatementCard({
       </p>
 
       <div className="flex gap-4">
-        <a
-          href="#"
+        {writingId ? (
+          <Link
+            href={`/topics/${topicSlug}/repository/${authorId}/${writingId}`}
+            className="text-xs text-teal hover:underline transition-colors duration-300"
+          >
+            {t(locale, "detailPaper.readDetailPaper")}
+          </Link>
+        ) : null}
+        <Link
+          href={`/topics/${topicSlug}/repository/${authorId}`}
           className="text-xs text-teal hover:underline transition-colors duration-300"
         >
-          Read long writing
-        </a>
-        <a
-          href="#"
-          className="text-xs text-teal hover:underline transition-colors duration-300"
-        >
-          Open repository
-        </a>
+          {t(locale, "detailPaper.openRepository")}
+        </Link>
       </div>
     </div>
   );

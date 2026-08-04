@@ -4,6 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import type { LensType } from "@/lib/types/lenses";
 import type { TopicStatus } from "@/lib/types/roles";
 import { generateSlug } from "@/lib/actions/slug";
+import { revalidatePath } from "next/cache";
+import {
+  canViewerAccessTopic,
+  isTopicPubliclyListed,
+} from "@/lib/topics/lifecycle";
 
 // ---------------------------------------------------------------------------
 // Shared return shapes
@@ -37,6 +42,7 @@ export interface StatementSummary {
   translated_text: string | null;
   is_featured: boolean;
   author: { id: string; name: string; profession: string | null };
+  writing_id: string | null;
 }
 
 export interface LensWithStatements {
@@ -77,20 +83,22 @@ export async function getActiveTopics(): Promise<{
     return { data: null, error: error.message };
   }
 
-  const topics = (data ?? []).map((row) => {
-    // topic_roles is returned as an array with one aggregated count object
-    const countRow = Array.isArray(row.topic_roles) ? row.topic_roles[0] : null;
-    const contributorCount =
-      countRow && typeof countRow === "object" && "count" in countRow
-        ? Number(countRow.count)
-        : 0;
+  const topics = (data ?? [])
+    .map((row) => {
+      // topic_roles is returned as an array with one aggregated count object
+      const countRow = Array.isArray(row.topic_roles) ? row.topic_roles[0] : null;
+      const contributorCount =
+        countRow && typeof countRow === "object" && "count" in countRow
+          ? Number(countRow.count)
+          : 0;
 
-    const { topic_roles: _ignored, ...topicFields } = row as typeof row & {
-      topic_roles: unknown;
-    };
+      const { topic_roles: _ignored, ...topicFields } = row as typeof row & {
+        topic_roles: unknown;
+      };
 
-    return { ...(topicFields as Topic), contributorCount };
-  });
+      return { ...(topicFields as Topic), contributorCount };
+    })
+    .filter((topic) => isTopicPubliclyListed(topic));
 
   return { data: topics, error: null };
 }
@@ -141,6 +149,26 @@ export async function getTopicBySlug(slug: string): Promise<{
 
   const topic = topicRow as Topic;
 
+  const { data: authData } = await supabase.auth.getUser();
+  let isAdmin = false;
+  if (authData.user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("global_role")
+      .eq("id", authData.user.id)
+      .single();
+    isAdmin = profile?.global_role === "admin";
+  }
+
+  if (
+    !canViewerAccessTopic(topic, {
+      userId: authData.user?.id ?? null,
+      isAdmin,
+    })
+  ) {
+    return { data: null, error: "This topic is in private closing and is only visible to its Sutradhar." };
+  }
+
   // 2. Fetch sutradhar profile (if assigned)
   let sutradhar: Profile | null = null;
   if (topic.sutradhar_id) {
@@ -183,6 +211,9 @@ export async function getTopicBySlug(slug: string): Promise<{
         id,
         name,
         profession
+      ),
+      statement_writing_links (
+        writing_id
       )
     `
     )
@@ -209,6 +240,14 @@ export async function getTopicBySlug(slug: string): Promise<{
         }
       : { id: row.author_id as string, name: "Unknown", profession: null };
 
+    const links = Array.isArray(row.statement_writing_links)
+      ? row.statement_writing_links
+      : row.statement_writing_links
+        ? [row.statement_writing_links]
+        : [];
+    const writingId =
+      links.length > 0 ? ((links[0] as { writing_id: string }).writing_id ?? null) : null;
+
     const statement: StatementSummary = {
       id: row.id as string,
       short_text: row.short_text as string,
@@ -216,6 +255,7 @@ export async function getTopicBySlug(slug: string): Promise<{
       translated_text: (row.translated_text as string | null) ?? null,
       is_featured: row.is_featured as boolean,
       author,
+      writing_id: writingId,
     };
 
     const lensId = row.lens_type_id as number;
@@ -425,7 +465,6 @@ export async function transitionTopicStatus(
 ): Promise<{ data: { id: string } | null; error: string | null }> {
   const supabase = await createClient();
 
-  // Verify caller is admin
   const { data: userData, error: authError } = await supabase.auth.getUser();
   if (authError || !userData.user) {
     return { data: null, error: "Authentication required." };
@@ -437,19 +476,41 @@ export async function transitionTopicStatus(
     .eq("id", userData.user.id)
     .single();
 
-  if (profileError || callerProfile?.global_role !== "admin") {
-    return { data: null, error: "Admin access required." };
+  if (profileError || !callerProfile) {
+    return { data: null, error: "Profile not found." };
   }
+
+  const isAdmin = callerProfile.global_role === "admin";
 
   // Fetch the current topic
   const { data: topic, error: topicError } = await supabase
     .from("topics")
-    .select("id, status")
+    .select("id, status, sutradhar_id")
     .eq("id", topicId)
     .single();
 
   if (topicError || !topic) {
     return { data: null, error: topicError?.message ?? "Topic not found." };
+  }
+
+  const isTopicSutradhar = topic.sutradhar_id === userData.user.id;
+  if (!isAdmin && !isTopicSutradhar) {
+    return { data: null, error: "Only the topic Sutradhar or an admin can change status." };
+  }
+
+  // Sutradhar may move active → mature. Archive goes through publishClosingArchive.
+  // Admin may perform any valid transition.
+  if (!isAdmin) {
+    const sutradharAllowed =
+      (topic.status === "active" && newStatus === "mature") ||
+      (topic.status === "mature" && newStatus === "archived");
+    if (!sutradharAllowed) {
+      return {
+        data: null,
+        error:
+          "Sutradhar can move active topics to mature, or archive after publishing the closing documents.",
+      };
+    }
   }
 
   const currentStatus = topic.status as TopicStatus;
@@ -485,4 +546,70 @@ export async function transitionTopicStatus(
   }
 
   return { data: { id: updated.id as string }, error: null };
+}
+
+// ---------------------------------------------------------------------------
+// updateTopicEndDate — Sutradhar sets topic expiry
+// ---------------------------------------------------------------------------
+
+export async function updateTopicEndDate(
+  topicId: string,
+  endDateIso: string
+): Promise<{ data: { id: string; end_date: string } | null; error: string | null }> {
+  const supabase = await createClient();
+
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return { data: null, error: "Authentication required." };
+  }
+
+  const end = new Date(endDateIso);
+  if (Number.isNaN(end.getTime())) {
+    return { data: null, error: "Invalid expiry date." };
+  }
+
+  const { data: callerProfile } = await supabase
+    .from("profiles")
+    .select("global_role")
+    .eq("id", userData.user.id)
+    .single();
+
+  const isAdmin = callerProfile?.global_role === "admin";
+
+  const { data: topic, error: topicError } = await supabase
+    .from("topics")
+    .select("id, sutradhar_id, status")
+    .eq("id", topicId)
+    .single();
+
+  if (topicError || !topic) {
+    return { data: null, error: topicError?.message ?? "Topic not found." };
+  }
+
+  if (!isAdmin && topic.sutradhar_id !== userData.user.id) {
+    return { data: null, error: "Only the topic Sutradhar can set the expiry date." };
+  }
+
+  if (topic.status === "archived") {
+    return { data: null, error: "Archived topics cannot change expiry." };
+  }
+
+  const { data: updated, error: updateError } = await supabase
+    .from("topics")
+    .update({ end_date: end.toISOString() })
+    .eq("id", topicId)
+    .select("id, end_date")
+    .single();
+
+  if (updateError || !updated) {
+    return { data: null, error: updateError?.message ?? "Failed to update expiry." };
+  }
+
+  revalidatePath("/sutradhar/dashboard");
+  revalidatePath(`/sutradhar/${topicId}/closing`);
+
+  return {
+    data: { id: updated.id as string, end_date: updated.end_date as string },
+    error: null,
+  };
 }

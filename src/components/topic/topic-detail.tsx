@@ -18,6 +18,7 @@ interface StatementSummary {
   translated_text: string | null;
   is_featured: boolean;
   author: { id: string; name: string; profession: string | null };
+  writing_id?: string | null;
 }
 
 interface LensWithStatements {
@@ -46,6 +47,8 @@ interface TopicDetailProps {
   sutradhar: Profile | null;
   lenses: LensWithStatements[];
   totalContributors: number;
+  comprehensiveDocumentHtml?: string | null;
+  synthesisContent?: string | null;
 }
 
 // ---------- Helpers ----------
@@ -80,11 +83,21 @@ function getTimeLabel(endDate: string | null, status: TopicStatus, locale: strin
 
 // ---------- Component ----------
 
-export function TopicDetail({ topic, sutradhar, lenses, totalContributors }: TopicDetailProps) {
+export function TopicDetail({
+  topic,
+  sutradhar,
+  lenses,
+  totalContributors,
+  comprehensiveDocumentHtml = null,
+  synthesisContent = null,
+}: TopicDetailProps) {
   const { locale } = usePreferences();
   const [activeLens, setActiveLens] = useState<number | null>(null);
 
   const isArchived = topic.status === "archived" || topic.status === "mature";
+  const canContribute =
+    topic.status === "active" &&
+    (!topic.end_date || new Date(topic.end_date).getTime() > Date.now());
 
   // Build heptagon data
   const heptagonLensData = lenses.map((l) => ({
@@ -153,17 +166,48 @@ export function TopicDetail({ topic, sutradhar, lenses, totalContributors }: Top
         </div>
 
         {/* Contribute CTA for active topics */}
-        {topic.status === "active" && (
-          <div className="mt-6">
+        {canContribute && (
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href={`/topics/${topic.slug}/contribute`}
               className="inline-flex h-10 items-center bg-teal px-6 text-xs font-medium uppercase tracking-[0.2em] text-alabaster transition-colors duration-300 hover:bg-charcoal"
             >
               {contributeLabel}
             </Link>
+            <Link
+              href={`/topics/${topic.slug}/write`}
+              className="inline-flex h-10 items-center border border-charcoal px-6 text-xs font-medium uppercase tracking-[0.2em] text-charcoal transition-colors duration-300 hover:bg-taupe"
+            >
+              {t(locale, "detailPaper.writeInDetail")}
+            </Link>
           </div>
         )}
       </header>
+
+      {/* Archived documents */}
+      {(comprehensiveDocumentHtml || synthesisContent) && (
+        <section className="mb-16 border border-charcoal/10 p-6 md:p-8">
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-teal block mb-4">
+            {t(locale, "topic.comprehensiveDocument")}
+          </span>
+          {synthesisContent && (
+            <div className="mb-10">
+              <h2 className="font-serif text-xl text-charcoal mb-3">
+                {t(locale, "topic.synthesis")}
+              </h2>
+              <div className="text-base text-charcoal leading-relaxed whitespace-pre-wrap max-w-prose">
+                {synthesisContent.replace(/^"|"$/g, "")}
+              </div>
+            </div>
+          )}
+          {comprehensiveDocumentHtml && (
+            <div
+              className="text-sm text-charcoal leading-relaxed [&_h1]:font-serif [&_h1]:text-2xl [&_h1]:mb-4 [&_h2]:font-serif [&_h2]:text-lg [&_h2]:mt-8 [&_h2]:mb-3 [&_h3]:mt-6 [&_h3]:mb-2 [&_blockquote]:border-l-2 [&_blockquote]:border-teal [&_blockquote]:pl-4 [&_blockquote]:my-4 [&_a]:text-teal [&_ol]:list-decimal [&_ol]:pl-5"
+              dangerouslySetInnerHTML={{ __html: comprehensiveDocumentHtml }}
+            />
+          )}
+        </section>
+      )}
 
       {/* B. Heptagon — clickable to filter */}
       <div className="flex flex-col items-center mb-16">
@@ -216,9 +260,10 @@ export function TopicDetail({ topic, sutradhar, lenses, totalContributors }: Top
 
                     return (
                       <div
+                        id={`statement-${stmt.id}`}
                         key={stmt.id}
                         className={[
-                          "py-5 border-t border-charcoal/10 transition-colors duration-300 hover:bg-taupe/40",
+                          "py-5 border-t border-charcoal/10 transition-colors duration-300 hover:bg-taupe/40 scroll-mt-24",
                           stmt.is_featured ? "border-l-2 border-l-teal pl-4" : "pl-0",
                         ].join(" ")}
                       >
@@ -243,6 +288,23 @@ export function TopicDetail({ topic, sutradhar, lenses, totalContributors }: Top
                             {secondaryText}
                           </p>
                         )}
+
+                        <div className="flex gap-4 mt-3">
+                          {stmt.writing_id ? (
+                            <Link
+                              href={`/topics/${topic.slug}/repository/${stmt.author.id}/${stmt.writing_id}`}
+                              className="text-xs text-teal hover:underline transition-colors duration-300"
+                            >
+                              {t(locale, "detailPaper.readDetailPaper")}
+                            </Link>
+                          ) : null}
+                          <Link
+                            href={`/topics/${topic.slug}/repository/${stmt.author.id}`}
+                            className="text-xs text-teal hover:underline transition-colors duration-300"
+                          >
+                            {t(locale, "detailPaper.openRepository")}
+                          </Link>
+                        </div>
                       </div>
                     );
                   })}

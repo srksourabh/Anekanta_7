@@ -1,0 +1,142 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { getTopicBySlug } from "@/lib/actions/topics";
+import type { Metadata } from "next";
+
+interface PageProps {
+  params: Promise<{ slug: string; userId: string; writingId: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { writingId } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("drashta_writings")
+    .select("title")
+    .eq("id", writingId)
+    .single();
+
+  return {
+    title: data?.title
+      ? `${data.title as string} — Anekanta`
+      : "Detail Paper — Anekanta",
+  };
+}
+
+export default async function WritingReaderPage({ params }: PageProps) {
+  const { slug, userId, writingId } = await params;
+
+  const topicResult = await getTopicBySlug(slug);
+  if (!topicResult.data) {
+    notFound();
+  }
+
+  const { topic } = topicResult.data;
+  const supabase = await createClient();
+
+  const [{ data: profile }, { data: writing, error: writingError }] = await Promise.all([
+    supabase.from("profiles").select("id, name, profession").eq("id", userId).single(),
+    supabase
+      .from("drashta_writings")
+      .select("*")
+      .eq("id", writingId)
+      .eq("topic_id", topic.id)
+      .eq("author_id", userId)
+      .single(),
+  ]);
+
+  if (!profile || writingError || !writing) {
+    notFound();
+  }
+
+  // Only show published papers publicly (author can still open draft via write page)
+  const { data: auth } = await supabase.auth.getUser();
+  const isAuthor = auth.user?.id === writing.author_id;
+  if (!writing.allow_publish && !isAuthor) {
+    notFound();
+  }
+
+  const languageLabel = writing.language === "bn" ? "Bengali" : "English";
+  const targetLabel = writing.language === "bn" ? "English" : "Bengali";
+  const date = new Date(writing.created_at as string).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  return (
+    <main className="max-w-[1280px] mx-auto px-6 md:px-12 py-16">
+      <Link
+        href={`/topics/${slug}/repository/${userId}`}
+        className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey hover:text-teal transition-colors duration-200 block mb-10"
+      >
+        ← Back to repository
+      </Link>
+
+      <header className="mb-12 border-b border-charcoal/15 pb-8">
+        <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-2">
+          Detail Paper · {topic.title}
+        </span>
+        <h1 className="font-serif text-3xl md:text-4xl font-normal text-charcoal mb-4 max-w-[65ch]">
+          {writing.title as string}
+        </h1>
+        <div className="flex flex-wrap items-center gap-4 text-sm text-warm-grey">
+          <span className="text-charcoal font-medium">{profile.name as string}</span>
+          {profile.profession && <span>{profile.profession as string}</span>}
+          <time dateTime={writing.created_at as string}>{date}</time>
+          <span className="uppercase tracking-wide text-xs border border-charcoal/15 px-2 py-0.5">
+            {languageLabel}
+          </span>
+          {!writing.allow_publish && (
+            <span className="uppercase tracking-wide text-xs border border-teal text-teal px-2 py-0.5">
+              Draft
+            </span>
+          )}
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+        <article>
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-4">
+            Source ({languageLabel})
+          </span>
+          <div
+            className="writing-body text-charcoal"
+            dangerouslySetInnerHTML={{ __html: (writing.body_text as string) ?? "" }}
+          />
+        </article>
+
+        {writing.translated_body_text ? (
+          <aside>
+            <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-4">
+              Translation ({targetLabel})
+              {writing.is_auto_translated ? " · auto" : ""}
+            </span>
+            <div
+              className="writing-body text-charcoal"
+              dangerouslySetInnerHTML={{
+                __html: writing.translated_body_text as string,
+              }}
+            />
+          </aside>
+        ) : (
+          <aside className="text-sm text-warm-grey">
+            No translation saved for this paper yet.
+          </aside>
+        )}
+      </div>
+
+      {isAuthor && topic.status === "active" && (
+        <div className="mt-12 pt-8 border-t border-charcoal/15">
+          <Link
+            href={`/topics/${slug}/write`}
+            className="inline-flex h-12 items-center border border-charcoal px-8 text-xs font-medium uppercase tracking-[0.2em] text-charcoal transition-colors duration-300 hover:bg-taupe"
+          >
+            Edit Detail Paper
+          </Link>
+        </div>
+      )}
+    </main>
+  );
+}

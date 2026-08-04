@@ -14,8 +14,16 @@ export const metadata: Metadata = {
   title: "Write Synthesis — Anekanta",
 };
 
-// Synthesis can only be published when the topic dialogue is closed
+// Synthesis can be published once the topic is in closing or archived
 const PUBLISHABLE_STATUSES: TopicStatus[] = ["mature", "archived"];
+
+function isPublishable(status: TopicStatus, endDate: string | null): boolean {
+  if (PUBLISHABLE_STATUSES.includes(status)) return true;
+  if (status === "active" && endDate && new Date(endDate).getTime() <= Date.now()) {
+    return true;
+  }
+  return false;
+}
 
 export default async function SynthesisPage({ params }: PageProps) {
   const { topicId } = await params;
@@ -39,7 +47,7 @@ export default async function SynthesisPage({ params }: PageProps) {
 
   const { data: topic, error: topicError } = await supabase
     .from("topics")
-    .select("id, title, central_question, status, sutradhar_id")
+    .select("id, title, central_question, status, sutradhar_id, end_date")
     .eq("id", topicId)
     .single();
 
@@ -55,7 +63,7 @@ export default async function SynthesisPage({ params }: PageProps) {
   const synthesisResult = await getTopicSynthesis(topicId);
   const synthesis = synthesisResult.data;
 
-  const canPublish = PUBLISHABLE_STATUSES.includes(topic.status as TopicStatus);
+  const canPublish = isPublishable(topic.status as TopicStatus, topic.end_date);
 
   return (
     <main className="max-w-[860px] mx-auto px-6 md:px-12 py-16">

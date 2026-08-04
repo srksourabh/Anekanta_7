@@ -207,6 +207,8 @@ export async function getUserStatement(topicId: string): Promise<{
     .select("*")
     .eq("topic_id", topicId)
     .eq("author_id", userData.user.id)
+    .order("updated_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   if (error) {

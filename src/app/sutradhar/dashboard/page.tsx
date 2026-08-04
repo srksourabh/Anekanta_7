@@ -5,6 +5,10 @@ import { isSutradhar } from "@/lib/types/roles";
 import type { GlobalRole, TopicStatus } from "@/lib/types/roles";
 import type { Topic } from "@/lib/actions/topics";
 import type { Metadata } from "next";
+import { getInviteContext } from "@/lib/actions/admin";
+import { SutradharInviteForm } from "@/components/sutradhar/sutradhar-invite-form";
+import { ExpiryDateForm } from "@/components/sutradhar/expiry-date-form";
+import { isTopicInClosing } from "@/lib/topics/lifecycle";
 
 export const metadata: Metadata = {
   title: "Sutradhar Dashboard — Anekanta",
@@ -75,11 +79,11 @@ export default async function SutradharDashboardPage() {
         ? Number(countRow.count)
         : 0;
 
-    const { topic_roles: _ignored, ...topicFields } = row as typeof row & {
-      topic_roles: unknown;
-    };
+    // Drop nested count join from the topic payload
+    const topicFields = { ...row } as Record<string, unknown>;
+    delete topicFields.topic_roles;
 
-    return { ...(topicFields as Topic), contributorCount };
+    return { ...(topicFields as unknown as Topic), contributorCount };
   });
 
   if (error) {
@@ -99,6 +103,8 @@ export default async function SutradharDashboardPage() {
     {}
   );
 
+  const inviteCtx = await getInviteContext();
+
   return (
     <main className="max-w-[1280px] mx-auto px-6 md:px-12 py-16">
       <span className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey block mb-6">
@@ -111,6 +117,23 @@ export default async function SutradharDashboardPage() {
       <p className="text-warm-grey text-base mb-12">
         Manage and curate the topics you oversee as Sutradhar.
       </p>
+
+      <section className="mb-16 border border-charcoal/10 p-6">
+        <h2 className="font-serif text-xl text-charcoal mb-2">Invite a Sutradhar</h2>
+        <p className="text-sm text-warm-grey mb-4 max-w-[65ch]">
+          Send an invitation email with Become a Sutradhar and sign-up links. You can
+          review the full draft before sending.
+        </p>
+        {inviteCtx.data ? (
+          <SutradharInviteForm
+            senderName={inviteCtx.data.senderName}
+            topics={inviteCtx.data.topics}
+            appUrl={inviteCtx.data.appUrl}
+          />
+        ) : (
+          <p className="text-sm text-red-700">{inviteCtx.error}</p>
+        )}
+      </section>
 
       {topics.length === 0 && (
         <p className="text-warm-grey">
@@ -157,6 +180,8 @@ function TopicCard({ topic }: { topic: TopicWithCount }) {
       })
     : null;
 
+  const closingReady = isTopicInClosing(topic) || topic.status === "archived";
+
   return (
     <div className="border border-charcoal/10 p-6">
       <div className="flex items-start justify-between gap-4 mb-3">
@@ -174,7 +199,16 @@ function TopicCard({ topic }: { topic: TopicWithCount }) {
         <span>{topic.contributorCount} contributor{topic.contributorCount !== 1 ? "s" : ""}</span>
         {startDate && <span>Started {startDate}</span>}
         {endDate && <span>Ends {endDate}</span>}
+        {isTopicInClosing(topic) && (
+          <span className="text-teal">Private closing — public archive after you publish</span>
+        )}
       </div>
+
+      {(topic.status === "active" || topic.status === "mature") && (
+        <div className="mb-5">
+          <ExpiryDateForm topicId={topic.id} initialEndDate={topic.end_date} />
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-3">
         <Link
@@ -183,6 +217,14 @@ function TopicCard({ topic }: { topic: TopicWithCount }) {
         >
           Curate
         </Link>
+        {closingReady && (
+          <Link
+            href={`/sutradhar/${topic.id}/closing`}
+            className="text-xs font-medium uppercase tracking-[0.15em] text-alabaster bg-teal px-4 py-2 transition-colors duration-300 hover:bg-charcoal"
+          >
+            Closing workspace
+          </Link>
+        )}
         <Link
           href={`/sutradhar/${topic.id}/synthesis`}
           className="text-xs font-medium uppercase tracking-[0.15em] text-warm-grey border border-charcoal/20 px-4 py-2 transition-colors duration-300 hover:border-charcoal hover:text-charcoal"
