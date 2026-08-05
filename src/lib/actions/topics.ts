@@ -1,5 +1,6 @@
 "use server";
 
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { LensType } from "@/lib/types/lenses";
 import type { TopicStatus } from "@/lib/types/roles";
@@ -13,6 +14,7 @@ import {
   createNotification,
   notifyAdmins,
 } from "@/lib/actions/notifications";
+import { getSessionProfile } from "@/lib/auth/session";
 
 // ---------------------------------------------------------------------------
 // Shared return shapes
@@ -135,7 +137,7 @@ export async function getArchivedTopics(): Promise<{
 // getTopicBySlug
 // ---------------------------------------------------------------------------
 
-export async function getTopicBySlug(slug: string): Promise<{
+async function fetchTopicBySlug(slug: string): Promise<{
   data: TopicWithDetails | null;
   error: string | null;
 }> {
@@ -154,57 +156,35 @@ export async function getTopicBySlug(slug: string): Promise<{
 
   const topic = topicRow as Topic;
 
-  const { data: authData } = await supabase.auth.getUser();
-  let isAdmin = false;
-  if (authData.user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("global_role")
-      .eq("id", authData.user.id)
-      .single();
-    isAdmin = profile?.global_role === "admin";
-  }
+  const { userId, profile } = await getSessionProfile();
+  const isAdmin = profile?.global_role === "admin";
 
   if (
     !canViewerAccessTopic(topic, {
-      userId: authData.user?.id ?? null,
+      userId,
       isAdmin,
     })
   ) {
     return { data: null, error: "This topic is in private closing and is only visible to its Sutradhar." };
   }
 
-  // 2. Fetch sutradhar profile (if assigned)
-  let sutradhar: Profile | null = null;
-  if (topic.sutradhar_id) {
-    const { data: sutradharRow } = await supabase
-      .from("profiles")
-      .select("id, name, profession")
-      .eq("id", topic.sutradhar_id)
-      .single();
-
-    if (sutradharRow) {
-      sutradhar = sutradharRow as Profile;
-    }
-  }
-
-  // 3. Fetch all lens types
-  const { data: lensRows, error: lensError } = await supabase
-    .from("lens_types")
-    .select("*")
-    .order("display_order", { ascending: true });
-
-  if (lensError) {
-    return { data: null, error: lensError.message };
-  }
-
-  const allLenses = (lensRows ?? []) as LensType[];
-
-  // 4. Fetch visible statements for the topic, with author profiles
-  const { data: statementRows, error: stmtError } = await supabase
-    .from("statements")
-    .select(
-      `
+  // 2–4. Parallelize independent reads (sutradhar, lenses, statements)
+  const [sutradharResult, lensResult, stmtResult] = await Promise.all([
+    topic.sutradhar_id
+      ? supabase
+          .from("profiles")
+          .select("id, name, profession")
+          .eq("id", topic.sutradhar_id)
+          .single()
+      : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("lens_types")
+      .select("*")
+      .order("display_order", { ascending: true }),
+    supabase
+      .from("statements")
+      .select(
+        `
       id,
       lens_type_id,
       short_text,
@@ -221,13 +201,27 @@ export async function getTopicBySlug(slug: string): Promise<{
         writing_id
       )
     `
-    )
-    .eq("topic_id", topic.id)
-    .eq("status", "visible");
+      )
+      .eq("topic_id", topic.id)
+      .eq("status", "visible"),
+  ]);
 
-  if (stmtError) {
-    return { data: null, error: stmtError.message };
+  let sutradhar: Profile | null = null;
+  if (sutradharResult.data) {
+    sutradhar = sutradharResult.data as Profile;
   }
+
+  if (lensResult.error) {
+    return { data: null, error: lensResult.error.message };
+  }
+
+  const allLenses = (lensResult.data ?? []) as LensType[];
+
+  if (stmtResult.error) {
+    return { data: null, error: stmtResult.error.message };
+  }
+
+  const statementRows = stmtResult.data;
 
   // 5. Group statements by lens and build response shape
   const statementsByLens = new Map<number, StatementSummary[]>();
@@ -296,6 +290,16 @@ export async function getTopicBySlug(slug: string): Promise<{
     error: null,
   };
 }
+
+/** Dedupes metadata + page calls within the same request. */
+export async function getTopicBySlug(slug: string): Promise<{
+  data: TopicWithDetails | null;
+  error: string | null;
+}> {
+  return getTopicBySlugCached(slug);
+}
+
+const getTopicBySlugCached = cache(fetchTopicBySlug);
 
 // ---------------------------------------------------------------------------
 // getLensTypes

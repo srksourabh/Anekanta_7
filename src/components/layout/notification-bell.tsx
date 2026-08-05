@@ -25,6 +25,8 @@ function formatRelative(iso: string) {
   });
 }
 
+const POLL_MS = 120_000;
+
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<AppNotification[]>([]);
@@ -32,10 +34,20 @@ export function NotificationBell() {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const rootRef = useRef<HTMLDivElement>(null);
+  const lastFetchRef = useRef(0);
 
-  const load = useCallback(() => {
+  const load = useCallback((force = false) => {
+    if (
+      !force &&
+      lastFetchRef.current > 0 &&
+      Date.now() - lastFetchRef.current < 15_000
+    ) {
+      return;
+    }
+
     startTransition(async () => {
       const result = await getMyNotifications(25);
+      lastFetchRef.current = Date.now();
       if (result.error) {
         setError(result.error);
         return;
@@ -47,9 +59,21 @@ export function NotificationBell() {
   }, []);
 
   useEffect(() => {
-    load();
-    const id = window.setInterval(load, 60_000);
-    return () => window.clearInterval(id);
+    load(true);
+
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, POLL_MS);
+
+    function onVisibility() {
+      if (document.visibilityState === "visible") load();
+    }
+
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [load]);
 
   useEffect(() => {
@@ -126,17 +150,17 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notification center"
-          className="floating-nav-panel absolute right-0 top-[calc(100%+0.6rem)] z-[60] w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden border border-white/40 bg-alabaster/90 shadow-[0_12px_40px_rgba(26,26,26,0.14)] backdrop-blur-xl dark:border-white/10 dark:bg-charcoal/80"
+          className="floating-nav-panel absolute right-0 top-[calc(100%+0.6rem)] z-[60] w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden border border-charcoal/10 bg-[#F9F8F6] shadow-[0_16px_48px_rgba(26,26,26,0.18)] dark:border-white/15 dark:bg-[#1E1D1B] dark:shadow-[0_16px_48px_rgba(0,0,0,0.55)]"
         >
-          <div className="flex items-center justify-between border-b border-charcoal/10 px-4 py-3 dark:border-alabaster/15">
-            <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey">
+          <div className="flex items-center justify-between border-b border-charcoal/10 px-4 py-3 dark:border-white/10">
+            <h2 className="text-xs font-medium uppercase tracking-[0.2em] text-warm-grey dark:text-[#A09A94]">
               Notifications
             </h2>
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAll}
-                className="text-[11px] text-teal hover:text-charcoal dark:hover:text-alabaster cursor-pointer"
+                className="text-[11px] text-teal hover:text-charcoal dark:hover:text-[#F9F8F6] cursor-pointer"
               >
                 Mark all read
               </button>
@@ -145,36 +169,38 @@ export function NotificationBell() {
 
           <div className="max-h-[22rem] overflow-y-auto">
             {pending && items.length === 0 && (
-              <p className="px-4 py-6 text-sm text-warm-grey">Loading…</p>
+              <p className="px-4 py-6 text-sm text-warm-grey dark:text-[#A09A94]">
+                Loading…
+              </p>
             )}
             {error && (
-              <p className="px-4 py-6 text-sm text-warm-grey">
+              <p className="px-4 py-6 text-sm text-warm-grey dark:text-[#A09A94]">
                 Could not load notifications. Apply the latest database migration
                 if this persists.
               </p>
             )}
             {!error && !pending && items.length === 0 && (
-              <p className="px-4 py-6 text-sm text-warm-grey">
+              <p className="px-4 py-6 text-sm text-warm-grey dark:text-[#A09A94]">
                 No notifications yet.
               </p>
             )}
             {items.map((item) => {
               const content = (
                 <div
-                  className={`border-b border-charcoal/5 px-4 py-3 transition-colors hover:bg-taupe/40 dark:border-alabaster/10 dark:hover:bg-white/5 ${
+                  className={`border-b border-charcoal/5 px-4 py-3 transition-colors hover:bg-taupe/40 dark:border-white/10 dark:hover:bg-white/5 ${
                     !item.read_at ? "bg-teal-light/40 dark:bg-teal/15" : ""
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-sm text-charcoal dark:text-alabaster leading-snug">
+                    <p className="text-sm text-[#1A1A1A] dark:text-[#F9F8F6] leading-snug">
                       {item.title}
                     </p>
-                    <span className="shrink-0 text-[10px] uppercase tracking-wide text-warm-grey">
+                    <span className="shrink-0 text-[10px] uppercase tracking-wide text-warm-grey dark:text-[#A09A94]">
                       {formatRelative(item.created_at)}
                     </span>
                   </div>
                   {item.body && (
-                    <p className="mt-1 text-xs text-warm-grey line-clamp-2">
+                    <p className="mt-1 text-xs text-warm-grey line-clamp-2 dark:text-[#A09A94]">
                       {item.body}
                     </p>
                   )}
@@ -207,11 +233,11 @@ export function NotificationBell() {
             })}
           </div>
 
-          <div className="border-t border-charcoal/10 px-4 py-2.5 dark:border-alabaster/15">
+          <div className="border-t border-charcoal/10 px-4 py-2.5 dark:border-white/10">
             <Link
               href="/notifications"
               onClick={() => setOpen(false)}
-              className="text-[11px] font-medium uppercase tracking-[0.15em] text-teal hover:text-charcoal dark:hover:text-alabaster"
+              className="text-[11px] font-medium uppercase tracking-[0.15em] text-teal hover:text-charcoal dark:hover:text-[#F9F8F6]"
             >
               Open notification center
             </Link>

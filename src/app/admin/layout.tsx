@@ -1,6 +1,6 @@
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { getSessionProfile } from "@/lib/auth/session";
 
 const navItems = [
   { href: "/admin", label: "Dashboard" },
@@ -16,17 +16,9 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { userId, profile } = await getSessionProfile();
 
-  if (!user) redirect("/login");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("global_role")
-    .eq("id", user.id)
-    .single();
-
+  if (!userId) redirect("/login");
   if (!profile || profile.global_role !== "admin") redirect("/");
 
   return (

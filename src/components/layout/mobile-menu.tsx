@@ -14,7 +14,7 @@ interface MobileMenuProps {
 }
 
 const linkClass =
-  "text-sm text-warm-grey transition-colors duration-300 hover:text-charcoal dark:hover:text-alabaster";
+  "text-sm font-medium text-[#3D3A36] transition-colors duration-300 hover:text-[#1A1A1A] dark:text-[#EDEAE6] dark:hover:text-white";
 
 export default function MobileMenu({
   isLoggedIn,
@@ -33,7 +33,7 @@ export default function MobileMenu({
     <div className="relative lg:hidden">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex h-10 w-10 cursor-pointer items-center justify-center text-charcoal dark:text-alabaster"
+        className="flex h-10 w-10 cursor-pointer items-center justify-center text-charcoal dark:text-[#F9F8F6]"
         aria-label={isOpen ? "Close menu" : "Open menu"}
         aria-expanded={isOpen}
       >
@@ -66,7 +66,7 @@ export default function MobileMenu({
       </button>
 
       {isOpen && (
-        <div className="floating-nav-panel absolute right-0 top-[calc(100%+0.75rem)] z-50 w-[min(20rem,calc(100vw-1.5rem))] border border-white/40 bg-alabaster/90 p-5 shadow-[0_12px_40px_rgba(26,26,26,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-charcoal/80">
+        <div className="floating-nav-panel absolute right-0 top-[calc(100%+0.75rem)] z-50 w-[min(20rem,calc(100vw-1.5rem))] border border-charcoal/10 bg-[#F9F8F6] p-5 shadow-[0_16px_48px_rgba(26,26,26,0.18)] dark:border-white/15 dark:bg-[#1E1D1B] dark:shadow-[0_16px_48px_rgba(0,0,0,0.55)]">
           <nav className="flex flex-col gap-3.5" aria-label="Mobile">
             {showMyDashboard && (
               <Link href="/dashboard" onClick={close} className={linkClass}>
@@ -99,13 +99,13 @@ export default function MobileMenu({
             <Link
               href={isLoggedIn ? "/profile" : "/login"}
               onClick={close}
-              className="text-sm text-teal transition-colors duration-300 hover:text-charcoal dark:hover:text-alabaster"
+              className="text-sm font-medium text-teal transition-colors duration-300 hover:text-[#1A1A1A] dark:hover:text-white"
             >
               {isLoggedIn ? t(locale, "nav.profile") : t(locale, "nav.signIn")}
             </Link>
 
             <div className="mt-2 border-t border-charcoal/10 pt-4 dark:border-alabaster/15">
-              <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.18em] text-warm-grey">
+              <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.18em] text-warm-grey dark:text-alabaster/55">
                 Preferences
               </p>
               <HeaderControls variant="stack" />

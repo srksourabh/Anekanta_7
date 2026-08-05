@@ -1,5 +1,5 @@
-/* Anekanta service worker — installability + pass-through fetch */
-const CACHE_NAME = "anekanta-shell-v1";
+/* Anekanta service worker — installability without intercepting navigations */
+const CACHE_NAME = "anekanta-shell-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -19,8 +19,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Chromium installability requires a fetch handler.
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  event.respondWith(fetch(event.request));
-});
+// Chromium installability requires a fetch listener, but wrapping every GET
+// in respondWith(fetch()) adds latency to navigations and RSC payloads.
+// Leave the listener empty so the network is untouched.
+self.addEventListener("fetch", () => {});
