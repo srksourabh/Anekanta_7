@@ -5,16 +5,76 @@ import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
 import { fontVariablesClassName } from "@/lib/fonts";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import {
+  JsonLd,
+  organizationSchema,
+  websiteSchema,
+} from "@/components/seo/json-ld";
+import {
+  DEFAULT_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+  getSiteUrl,
+} from "@/lib/seo";
+
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
-  title: "Anekanta — Structured Dialogue Platform",
-  description:
-    "Explore meaningful topics through seven viewpoints. Anekanta is a structured dialogue platform that goes beyond two sides.",
-  applicationName: "Anekanta",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    template: `%s — ${SITE_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "Anekanta",
+    "structured dialogue",
+    "multiperspective",
+    "seven lenses",
+    "Sutradhar",
+    "Drashta",
+    "public discourse",
+    "pluralism",
+  ],
+  authors: [{ name: SITE_NAME, url: siteUrl }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "Education",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: siteUrl,
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: DEFAULT_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: DEFAULT_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Anekanta",
+    title: SITE_NAME,
   },
   formatDetection: {
     telephone: false,
@@ -40,6 +100,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={fontVariablesClassName}>
       <body className="flex min-h-screen flex-col bg-alabaster text-charcoal transition-colors duration-300">
+        <JsonLd data={[organizationSchema(siteUrl), websiteSchema(siteUrl)]} />
         <PreferencesProvider>
           <Navbar />
           <main className="flex-1">{children}</main>

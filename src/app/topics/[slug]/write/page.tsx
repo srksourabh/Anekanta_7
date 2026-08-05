@@ -19,11 +19,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const result = await getTopicBySlug(slug);
 
   if (!result.data) {
-    return { title: "Topic not found — Anekanta" };
+    return { title: "Topic not found" };
   }
 
   return {
-    title: `Detail Paper — ${result.data.topic.title} — Anekanta`,
+    title: `Detail Paper — ${result.data.topic.title}`,
     description: `Compose a Detail Paper for: ${result.data.topic.central_question}`,
   };
 }

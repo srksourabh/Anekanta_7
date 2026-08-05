@@ -5,6 +5,8 @@ import { getPublishedTopicDocumentBySlug } from "@/lib/actions/closing";
 import { getTopicSynthesis } from "@/lib/actions/synthesis";
 import { getUserStatements } from "@/lib/actions/statements";
 import { TopicDetail } from "@/components/topic/topic-detail";
+import { JsonLd, topicWebPageSchema } from "@/components/seo/json-ld";
+import { getSiteUrl, noIndexRobots } from "@/lib/seo";
 import type { Metadata } from "next";
 
 interface PageProps {
@@ -17,14 +19,38 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const result = await getTopicBySlug(slug);
 
   if (!result.data) {
-    return { title: "Topic not found — Anekanta" };
+    return {
+      title: "Topic not found",
+      robots: noIndexRobots,
+    };
   }
 
   const { topic } = result.data;
+  const description =
+    topic.central_question?.trim() ||
+    topic.description?.trim() ||
+    `Structured dialogue on ${topic.title} across seven viewpoints on Anekanta.`;
+  const path = `/topics/${topic.slug}`;
 
   return {
-    title: `${topic.title} — Anekanta`,
-    description: topic.central_question,
+    title: topic.title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "article",
+      title: topic.title,
+      description,
+      url: path,
+      siteName: "Anekanta",
+      locale: "en_IN",
+      publishedTime: topic.created_at,
+      modifiedTime: topic.updated_at,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: topic.title,
+      description,
+    },
   };
 }
 
@@ -93,14 +119,29 @@ export default async function TopicDetailPage({ params, searchParams }: PageProp
   }
 
   return (
-    <TopicDetail
-      topic={topic}
-      sutradhar={sutradhar}
-      lenses={lenses}
-      totalContributors={totalContributors}
-      comprehensiveDocumentHtml={publishedDoc?.ai_document ?? null}
-      synthesisContent={publishedSynthesis?.content ?? null}
-      selectedContribution={selectedContribution}
-    />
+    <>
+      <JsonLd
+        data={topicWebPageSchema({
+          siteUrl: getSiteUrl(),
+          slug: topic.slug,
+          title: topic.title,
+          description:
+            topic.central_question?.trim() ||
+            topic.description?.trim() ||
+            topic.title,
+          datePublished: topic.created_at,
+          dateModified: topic.updated_at,
+        })}
+      />
+      <TopicDetail
+        topic={topic}
+        sutradhar={sutradhar}
+        lenses={lenses}
+        totalContributors={totalContributors}
+        comprehensiveDocumentHtml={publishedDoc?.ai_document ?? null}
+        synthesisContent={publishedSynthesis?.content ?? null}
+        selectedContribution={selectedContribution}
+      />
+    </>
   );
 }

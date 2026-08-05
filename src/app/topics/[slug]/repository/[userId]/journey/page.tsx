@@ -24,10 +24,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const result = await getTopicBySlug(slug);
   if (!result.data) {
-    return { title: "Topic not found — Anekanta" };
+    return { title: "Topic not found" };
   }
   return {
-    title: `Perspective Journey — ${result.data.topic.title} — Anekanta`,
+    title: `Perspective Journey — ${result.data.topic.title}`,
   };
 }
 

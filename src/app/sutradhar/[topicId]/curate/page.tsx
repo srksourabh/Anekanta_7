@@ -14,7 +14,7 @@ interface PageProps {
 }
 
 export const metadata: Metadata = {
-  title: "Curate Topic — Anekanta",
+  title: "Curate Topic",
 };
 
 interface StatementRow {

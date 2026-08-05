@@ -7,8 +7,11 @@ import { isAdmin, isSutradhar } from "@/lib/types/roles";
 import type { GlobalRole, TopicStatus } from "@/lib/types/roles";
 import { InviteFriends } from "@/components/dashboard/invite-friends";
 
+import { noIndexRobots } from "@/lib/seo";
+
 export const metadata: Metadata = {
-  title: "Dashboard — Anekanta",
+  title: "Dashboard",
+  robots: noIndexRobots,
 };
 
 interface StatementRow {

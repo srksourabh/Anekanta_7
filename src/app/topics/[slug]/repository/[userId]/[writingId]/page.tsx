@@ -24,9 +24,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     .single();
 
   return {
-    title: data?.title
-      ? `${data.title as string} — Anekanta`
-      : "Detail Paper — Anekanta",
+    title: data?.title ? (data.title as string) : "Detail Paper",
   };
 }
 

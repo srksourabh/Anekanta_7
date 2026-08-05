@@ -2,9 +2,13 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { ProposeForm } from "./propose-form";
 
-export const metadata = {
-  title: "Propose a Topic — Anekanta",
+import type { Metadata } from "next";
+import { noIndexRobots } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  title: "Propose a Topic",
   description: "Submit a proposal for a new dialogue topic on Anekanta.",
+  robots: noIndexRobots,
 };
 
 export default async function ProposePage() {

@@ -13,7 +13,7 @@ interface PageProps {
 }
 
 export const metadata: Metadata = {
-  title: "Closing workspace — Anekanta",
+  title: "Closing workspace",
 };
 
 export default async function ClosingPage({ params }: PageProps) {

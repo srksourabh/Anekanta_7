@@ -1,0 +1,26 @@
+# Anekanta
+
+> Structured dialogue platform for exploring meaningful topics through seven viewpoints — not flattened into two sides.
+
+Anekanta helps communities, citizens, and thinkers see the full terrain of an issue. Each topic is curated by a Sutradhar and explored by contributors (Drashta) who place statements and longer writings within a chosen lens.
+
+## Core pages
+
+- [Home](https://www.anekanta.org/): Overview and active topics
+- [How it works](https://www.anekanta.org/how-it-works): Seven lenses, roles, and topic lifecycle
+- [Topics](https://www.anekanta.org/topics): Active and archived dialogues
+- [Contact](https://www.anekanta.org/contact): Reach the team at hello@anekanta.in
+- [Privacy](https://www.anekanta.org/privacy)
+- [Terms](https://www.anekanta.org/terms)
+- [Statutory information](https://www.anekanta.org/statutory)
+
+## Product summary
+
+- Seven viewpoint lenses structure contributions so readers perceive pluralism without false binary framing
+- Sutradhar curates a topic; Drashta contribute short statements and longer writings
+- Topics move from active dialogue to curated synthesis and public archive
+
+## Contact
+
+- Email: hello@anekanta.in
+- Website: https://www.anekanta.org/
