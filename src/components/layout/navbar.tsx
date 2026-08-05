@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/auth/session";
 import { isSutradhar, canAccessAdminPanel } from "@/lib/types/roles";
-import type { GlobalRole } from "@/lib/types/roles";
 import { Logo } from "@/components/ui/logo";
 import { HeaderControls } from "./header-controls";
 import { NavLinks, AuthLink } from "./nav-links";
@@ -16,29 +15,17 @@ export default async function Navbar() {
   let showAdmin = false;
   let userName: string | null = null;
 
-  try {
-    const supabase = await createClient();
-    const { data: userData } = await supabase.auth.getUser();
+  const { userId, profile } = await getSessionProfile();
 
-    if (userData.user) {
-      isLoggedIn = true;
-      showMyDashboard = true;
+  if (userId) {
+    isLoggedIn = true;
+    showMyDashboard = true;
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("name, global_role")
-        .eq("id", userData.user.id)
-        .single();
-
-      if (profile) {
-        userName = profile.name as string;
-        const role = profile.global_role as GlobalRole;
-        showSutradharZone = isSutradhar(role);
-        showAdmin = canAccessAdminPanel(role);
-      }
+    if (profile) {
+      userName = profile.name;
+      showSutradharZone = isSutradhar(profile.global_role);
+      showAdmin = canAccessAdminPanel(profile.global_role);
     }
-  } catch {
-    // Supabase unavailable — show unauthenticated navbar
   }
 
   return (
@@ -63,14 +50,19 @@ export default async function Navbar() {
       </nav>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        {/* Single NotificationBell — CSS toggles visibility; avoid dual mounts/polling */}
+        {isLoggedIn && (
+          <div className="order-first lg:order-none">
+            <NotificationBell />
+          </div>
+        )}
+
         <div className="hidden items-center gap-2 sm:gap-3 lg:flex">
           <HeaderControls />
-          {isLoggedIn && <NotificationBell />}
           <AuthLink isLoggedIn={isLoggedIn} userName={userName} />
         </div>
 
-        <div className="flex items-center gap-2 lg:hidden">
-          {isLoggedIn && <NotificationBell />}
+        <div className="lg:hidden">
           <MobileMenu
             isLoggedIn={isLoggedIn}
             showMyDashboard={showMyDashboard}

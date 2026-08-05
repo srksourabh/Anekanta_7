@@ -10,10 +10,12 @@ export function ServiceWorkerRegister() {
 
     const register = async () => {
       try {
-        await navigator.serviceWorker.register("/sw.js", {
+        const registration = await navigator.serviceWorker.register("/sw.js", {
           scope: "/",
           updateViaCache: "none",
         });
+        // Pull the no-intercept SW so existing installs drop the laggy fetch wrapper
+        void registration.update();
       } catch {
         // Registration can fail on insecure origins during local http testing.
       }

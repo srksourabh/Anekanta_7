@@ -207,7 +207,7 @@ export function HeaderControls({ variant = "dropdown" }: { variant?: "dropdown" 
         <Settings2 size={15} />
       </button>
       {open && (
-        <div className="floating-nav-panel absolute right-0 top-[calc(100%+0.5rem)] z-50 w-56 border border-white/40 bg-alabaster/95 shadow-[0_12px_40px_rgba(26,26,26,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-charcoal/90">
+        <div className="floating-nav-panel absolute right-0 top-[calc(100%+0.5rem)] z-50 w-56 border border-charcoal/10 bg-[#F9F8F6] shadow-[0_16px_48px_rgba(26,26,26,0.18)] dark:border-white/15 dark:bg-[#1E1D1B] dark:shadow-[0_16px_48px_rgba(0,0,0,0.55)]">
           {panel}
         </div>
       )}

@@ -6,6 +6,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useMemo,
   type ReactNode,
 } from "react";
 import {
@@ -181,21 +182,35 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     [locale, fontEn],
   );
 
+  const value = useMemo(
+    () => ({
+      locale,
+      theme,
+      fontSize,
+      fontEn,
+      fontBn,
+      setLocale,
+      setTheme,
+      setFontSize,
+      setFontEn,
+      setFontBn,
+    }),
+    [
+      locale,
+      theme,
+      fontSize,
+      fontEn,
+      fontBn,
+      setLocale,
+      setTheme,
+      setFontSize,
+      setFontEn,
+      setFontBn,
+    ],
+  );
+
   return (
-    <PreferencesContext.Provider
-      value={{
-        locale,
-        theme,
-        fontSize,
-        fontEn,
-        fontBn,
-        setLocale,
-        setTheme,
-        setFontSize,
-        setFontEn,
-        setFontBn,
-      }}
-    >
+    <PreferencesContext.Provider value={value}>
       {children}
     </PreferencesContext.Provider>
   );
