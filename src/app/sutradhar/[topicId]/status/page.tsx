@@ -10,7 +10,7 @@ interface PageProps {
 }
 
 export const metadata: Metadata = {
-  title: "Change Topic Status — Anekanta",
+  title: "Change Topic Status",
 };
 
 // Mirrors VALID_TRANSITIONS in topics.ts — duplicated here to avoid importing

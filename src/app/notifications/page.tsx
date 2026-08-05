@@ -8,8 +8,11 @@ import {
 } from "@/lib/actions/notifications";
 import { MarkAllReadButton } from "./mark-all-read-button";
 
+import { noIndexRobots } from "@/lib/seo";
+
 export const metadata: Metadata = {
-  title: "Notifications — Anekanta",
+  title: "Notifications",
+  robots: noIndexRobots,
 };
 
 function formatDate(iso: string) {

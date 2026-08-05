@@ -11,7 +11,7 @@ interface PageProps {
 }
 
 export const metadata: Metadata = {
-  title: "Write Synthesis — Anekanta",
+  title: "Write Synthesis",
 };
 
 // Synthesis can be published once the topic is in closing or archived

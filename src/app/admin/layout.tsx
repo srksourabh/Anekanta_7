@@ -1,6 +1,12 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { getSessionProfile } from "@/lib/auth/session";
+import { noIndexRobots } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  robots: noIndexRobots,
+};
 
 const navItems = [
   { href: "/admin", label: "Dashboard" },

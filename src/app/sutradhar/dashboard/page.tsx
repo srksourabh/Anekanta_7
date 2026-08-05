@@ -11,7 +11,7 @@ import { ExpiryDateForm } from "@/components/sutradhar/expiry-date-form";
 import { isTopicInClosing } from "@/lib/topics/lifecycle";
 
 export const metadata: Metadata = {
-  title: "Sutradhar Dashboard — Anekanta",
+  title: "Sutradhar Dashboard",
 };
 
 // Status display helpers

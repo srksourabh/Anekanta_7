@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
-  title: "Terms of Use — Anekanta",
+  title: "Terms of Use",
   description: "Terms governing use of the Anekanta structured dialogue platform.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

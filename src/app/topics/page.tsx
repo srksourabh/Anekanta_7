@@ -3,8 +3,16 @@ import { TopicCard } from "@/components/topic/topic-card";
 import { SectionLabel, EmptyMessage } from "@/components/home/section-label";
 
 export const metadata = {
-  title: "Topics — Anekanta",
-  description: "Explore active and archived dialogue topics on Anekanta.",
+  title: "Topics",
+  description:
+    "Explore active and archived structured dialogue topics on Anekanta — multiperspective conversations across seven lenses.",
+  alternates: { canonical: "/topics" },
+  openGraph: {
+    title: "Topics",
+    description:
+      "Explore active and archived structured dialogue topics on Anekanta.",
+    url: "/topics",
+  },
 };
 
 export default async function TopicsPage() {
