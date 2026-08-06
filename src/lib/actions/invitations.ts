@@ -30,7 +30,7 @@ export async function claimSutradharInvitation(
     recipientId: userData.user.id,
     type: "sutradhar_invite",
     title: "Sutradhar invitation accepted",
-    body: "You are now a Sutradhar. Open Sutradhar Zone to curate your topic.",
+    body: "You are now a Sutradhar. Open Sutradhar Zone to curate your assigned topic(s).",
     href: "/sutradhar/dashboard",
     allowSelf: true,
   });

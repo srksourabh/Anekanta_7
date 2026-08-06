@@ -528,24 +528,35 @@ export async function sendSutradharInvitation(payload: {
 
   const { data: topicRow } = await supabase
     .from("topics")
-    .select("id, title")
+    .select("id, title, sutradhar_id")
     .eq("id", topicId)
     .maybeSingle();
   if (!topicRow) {
     return { error: "Selected topic not found.", data: null };
   }
+  if (topicRow.sutradhar_id) {
+    return {
+      error: "That topic already has a Sutradhar. Choose an unassigned topic.",
+      data: null,
+    };
+  }
 
-  // Revoke prior pending invites for this email so only the latest applies
+  // Only revoke a duplicate pending invite for the same email + topic.
+  // Other pending topic invites stack and all assign on signup.
   await supabase
     .from("sutradhar_invitations")
     .update({ status: "revoked" })
     .eq("status", "pending")
+    .eq("topic_id", topicId)
     .ilike("email", recipientEmail);
+
+  const resolvedTopicTitle =
+    (topicRow.title as string)?.trim() || topicTitle;
 
   const { error: inviteInsertError } = await supabase.from("sutradhar_invitations").insert({
     email: recipientEmail,
     recipient_name: recipientName,
-    topic_title: topicTitle,
+    topic_title: resolvedTopicTitle,
     topic_id: topicId,
     token: inviteToken,
     invited_by: userId,
@@ -589,7 +600,7 @@ export async function sendSutradharInvitation(payload: {
     await createNotification({
       recipientId: existingProfile.id as string,
       type: "sutradhar_invite",
-      title: `You are now Sutradhar of “${topicTitle}”`,
+      title: `You are now Sutradhar of “${resolvedTopicTitle}”`,
       body: whyYou,
       href: "/sutradhar/dashboard",
       topicId,
@@ -624,7 +635,7 @@ export async function sendSutradharInvitation(payload: {
   const fields = {
     recipientName,
     recipientEmail,
-    topicTitle,
+    topicTitle: resolvedTopicTitle,
     whyYou,
     senderName,
     appUrl,
@@ -633,7 +644,7 @@ export async function sendSutradharInvitation(payload: {
   };
 
   const subject =
-    payload.subject?.trim() || buildSutradharInviteSubject(topicTitle);
+    payload.subject?.trim() || buildSutradharInviteSubject(resolvedTopicTitle);
   // Prefer freshly generated body with real invite links over a stale preview draft
   const text = buildSutradharInviteText(fields);
   const html = buildSutradharInviteHtml(fields);
@@ -840,6 +851,7 @@ export async function sendDrashtaInvitation(payload: {
 
 export async function getInviteContext() {
   // Sutradhar invitation context — admin only.
+  // Invite dropdown: topics that exist but are not yet assigned to any Sutradhar.
   const { supabase, profile, error } = await requireAdmin();
   if (error || !supabase || !profile) {
     return { data: null, error: error ?? "Unauthorized" };
@@ -849,6 +861,7 @@ export async function getInviteContext() {
     .from("topics")
     .select("id, title, slug, status")
     .in("status", ["approved", "active"])
+    .is("sutradhar_id", null)
     .order("title", { ascending: true });
 
   if (topicError) {
@@ -1037,6 +1050,116 @@ export async function getGlobalModerationLog(limit = 50): Promise<{
   );
 
   return { data: events, sutradhars, error: null };
+}
+
+export type ActivitySegment = "week" | "month" | "year";
+
+export type AdminUserActivityEvent = AdminActivityEvent & {
+  actor_email: string | null;
+};
+
+/** Full platform activity for all users (signups, contributions, invites, moderation, …). */
+export async function getAdminUserActivityLog(limit = 3000): Promise<{
+  data: AdminUserActivityEvent[] | null;
+  users: { id: string; name: string; email: string | null }[] | null;
+  error: string | null;
+}> {
+  const { supabase, error } = await requireAdmin();
+  if (error || !supabase) {
+    return { data: null, users: null, error };
+  }
+
+  const [{ data: rows, error: feedError }, { data: allUsers }] =
+    await Promise.all([
+      supabase
+        .from("admin_user_activity_log")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(limit),
+      supabase
+        .from("profiles")
+        .select("id, name, email")
+        .order("name", { ascending: true }),
+    ]);
+
+  if (feedError) {
+    return { data: null, users: null, error: feedError.message };
+  }
+
+  const topicIds = [
+    ...new Set(
+      (rows ?? [])
+        .map((r) => r.topic_id as string | null)
+        .filter((id): id is string => Boolean(id))
+    ),
+  ];
+  const actorIds = [
+    ...new Set(
+      (rows ?? []).map((r) => r.performed_by as string).filter(Boolean)
+    ),
+  ];
+
+  const [{ data: topics }, { data: actors }] = await Promise.all([
+    topicIds.length
+      ? supabase.from("topics").select("id, title").in("id", topicIds)
+      : Promise.resolve({ data: [] as { id: string; title: string }[] }),
+    actorIds.length
+      ? supabase
+          .from("profiles")
+          .select("id, name, email, global_role")
+          .in("id", actorIds)
+      : Promise.resolve({
+          data: [] as {
+            id: string;
+            name: string;
+            email: string | null;
+            global_role: string;
+          }[],
+        }),
+  ]);
+
+  const topicMap = new Map((topics ?? []).map((t) => [t.id, t.title as string]));
+  const actorMap = new Map(
+    (actors ?? []).map((a) => [
+      a.id,
+      {
+        name: a.name as string,
+        email: (a.email as string | null) ?? null,
+        role: a.global_role as string,
+      },
+    ])
+  );
+
+  const events: AdminUserActivityEvent[] = (rows ?? []).map((r) => {
+    const actor = actorMap.get(r.performed_by as string);
+    return {
+      id: `${r.source}-${r.id}`,
+      created_at: r.created_at as string,
+      topic_id: (r.topic_id as string | null) ?? null,
+      topic_title: r.topic_id
+        ? topicMap.get(r.topic_id as string) ?? null
+        : null,
+      target_type: r.target_type as string,
+      target_id: r.target_id as string,
+      action: r.action as string,
+      reason: (r.reason as string | null) ?? null,
+      performed_by: r.performed_by as string,
+      actor_name: actor?.name ?? null,
+      actor_email: actor?.email ?? null,
+      actor_role: actor?.role ?? null,
+      source: r.source as string,
+    };
+  });
+
+  return {
+    data: events,
+    users: (allUsers ?? []).map((u) => ({
+      id: u.id as string,
+      name: u.name as string,
+      email: (u.email as string | null) ?? null,
+    })),
+    error: null,
+  };
 }
 
 export type AdminLensInclination = {

@@ -13,6 +13,7 @@ const navItems = [
   { href: "/admin/applications", label: "Sutradhars" },
   { href: "/admin/users", label: "Users" },
   { href: "/admin/topics", label: "Topics" },
+  { href: "/admin/activity", label: "Activity" },
   { href: "/admin/moderation", label: "Moderation" },
   { href: "/admin/settings", label: "Settings" },
 ];

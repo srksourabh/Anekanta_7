@@ -160,6 +160,7 @@ export function SutradharInviteForm({
       setInviteToken("");
       setStep("compose");
       setOpen(false);
+      window.location.reload();
     });
   }
 
@@ -185,8 +186,9 @@ export function SutradharInviteForm({
           {step === "compose" && (
             <>
               <p className="text-sm text-warm-grey max-w-[65ch]">
-                Compose an invitation. You will review the full email draft before it is
-                sent.
+                Compose an invitation for an unassigned topic. On signup with
+                the link, they become Sutradhar of that topic. Further invites
+                for other unassigned topics stack as additional assignments.
               </p>
 
               <div className="grid gap-4 md:grid-cols-2">
@@ -218,7 +220,7 @@ export function SutradharInviteForm({
 
               <label className="block max-w-[65ch]">
                 <span className="text-xs font-medium uppercase tracking-[0.15em] text-warm-grey">
-                  Topic
+                  Topic (unassigned only)
                 </span>
                 {topics.length > 0 ? (
                   <select
@@ -238,25 +240,10 @@ export function SutradharInviteForm({
                     ))}
                   </select>
                 ) : (
-                  <input
-                    type="text"
-                    value={topicTitle}
-                    onChange={(e) => {
-                      setTopicTitle(e.target.value);
-                      setTopicId("");
-                    }}
-                    className="mt-2 h-10 w-full border-b border-charcoal/20 bg-transparent text-sm focus:border-teal focus:outline-none"
-                    placeholder="e.g. AI & The Human Future"
-                  />
-                )}
-                {topics.length > 0 && (
-                  <input
-                    type="text"
-                    value={topicTitle}
-                    onChange={(e) => setTopicTitle(e.target.value)}
-                    className="mt-3 h-10 w-full border-b border-charcoal/20 bg-transparent text-sm focus:border-teal focus:outline-none"
-                    placeholder="Or edit / type a custom topic title"
-                  />
+                  <p className="mt-2 text-sm text-warm-grey">
+                    No unassigned topics. Approve a topic proposal without a
+                    Sutradhar first, then invite here.
+                  </p>
                 )}
               </label>
 
@@ -289,7 +276,8 @@ export function SutradharInviteForm({
               <button
                 type="button"
                 onClick={handlePreview}
-                className="h-10 cursor-pointer bg-charcoal px-6 text-xs font-medium uppercase tracking-[0.2em] text-alabaster transition-colors duration-300 hover:bg-teal"
+                disabled={topics.length === 0}
+                className="h-10 cursor-pointer bg-charcoal px-6 text-xs font-medium uppercase tracking-[0.2em] text-alabaster transition-colors duration-300 hover:bg-teal disabled:opacity-50"
               >
                 Review draft
               </button>
@@ -299,8 +287,9 @@ export function SutradharInviteForm({
           {step === "preview" && (
             <>
               <p className="text-sm text-warm-grey">
-                Review and edit the email below, then send. The signup link automatically
-                grants Sutradhar when they create an account with this email.
+                Review and edit the email below, then send. The signup link
+                grants Sutradhar and assigns this topic (plus any other pending
+                topic invites for the same email).
               </p>
 
               <label className="block">

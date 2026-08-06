@@ -478,7 +478,7 @@ export async function submitTopicProposal(formData: FormData): Promise<{
 
 export async function approveTopicApplication(
   applicationId: string,
-  sutradharId: string
+  sutradharId?: string | null
 ): Promise<{ data: { topicId: string } | null; error: string | null }> {
   const supabase = await createClient();
 
@@ -498,12 +498,7 @@ export async function approveTopicApplication(
     return { data: null, error: "Admin access required." };
   }
 
-  if (!sutradharId?.trim()) {
-    return {
-      data: null,
-      error: "Every topic must have a Sutradhar. Assign one before approving.",
-    };
-  }
+  const assigneeId = sutradharId?.trim() || null;
 
   // Fetch the application
   const { data: application, error: appError } = await supabase
@@ -516,31 +511,33 @@ export async function approveTopicApplication(
     return { data: null, error: appError?.message ?? "Application not found." };
   }
 
-  const { data: assignee, error: assigneeError } = await supabase
-    .from("profiles")
-    .select("id, global_role")
-    .eq("id", sutradharId)
-    .single();
-
-  if (assigneeError || !assignee) {
-    return { data: null, error: assigneeError?.message ?? "Sutradhar user not found." };
-  }
-
-  if (
-    assignee.global_role !== "sutradhar" &&
-    assignee.global_role !== "admin"
-  ) {
-    const { error: promoteError } = await supabase
+  if (assigneeId) {
+    const { data: assignee, error: assigneeError } = await supabase
       .from("profiles")
-      .update({ global_role: "sutradhar" })
-      .eq("id", sutradharId)
-      .neq("global_role", "admin");
-    if (promoteError) {
-      return { data: null, error: promoteError.message };
+      .select("id, global_role")
+      .eq("id", assigneeId)
+      .single();
+
+    if (assigneeError || !assignee) {
+      return { data: null, error: assigneeError?.message ?? "Sutradhar user not found." };
+    }
+
+    if (
+      assignee.global_role !== "sutradhar" &&
+      assignee.global_role !== "admin"
+    ) {
+      const { error: promoteError } = await supabase
+        .from("profiles")
+        .update({ global_role: "sutradhar" })
+        .eq("id", assigneeId)
+        .neq("global_role", "admin");
+      if (promoteError) {
+        return { data: null, error: promoteError.message };
+      }
     }
   }
 
-  // Create the topic
+  // Create the topic (Sutradhar optional — assign later via invite)
   const slug = generateSlug(application.title as string);
 
   const { data: newTopic, error: topicError } = await supabase
@@ -556,7 +553,7 @@ export async function approveTopicApplication(
       framing_note:
         (application.topic_synthesis as string | null)?.trim() || null,
       status: "approved",
-      sutradhar_id: sutradharId,
+      sutradhar_id: assigneeId,
       proposed_by_user_id: application.proposed_by_user_id,
     })
     .select("id")
@@ -566,15 +563,16 @@ export async function approveTopicApplication(
     return { data: null, error: topicError?.message ?? "Failed to create topic." };
   }
 
-  // Assign sutradhar role on the topic
-  const { error: roleError } = await supabase.from("topic_roles").insert({
-    topic_id: newTopic.id,
-    user_id: sutradharId,
-    role: "sutradhar",
-  });
+  if (assigneeId) {
+    const { error: roleError } = await supabase.from("topic_roles").insert({
+      topic_id: newTopic.id,
+      user_id: assigneeId,
+      role: "sutradhar",
+    });
 
-  if (roleError) {
-    return { data: null, error: roleError.message };
+    if (roleError) {
+      return { data: null, error: roleError.message };
+    }
   }
 
   // Mark the application approved
@@ -588,22 +586,26 @@ export async function approveTopicApplication(
       recipientId: application.proposed_by_user_id as string,
       type: "application_decision",
       title: `Topic approved: “${application.title as string}”`,
-      body: "Your proposal is now an approved topic.",
+      body: assigneeId
+        ? "Your proposal is now an approved topic."
+        : "Your proposal is now an approved topic. A Sutradhar will be invited separately.",
       href: `/topics/${slug}`,
       topicId: newTopic.id as string,
       actorId: userData.user.id,
     });
   }
 
-  await createNotification({
-    recipientId: sutradharId,
-    type: "sutradhar_invite",
-    title: `Assigned as Sutradhar of “${application.title as string}”`,
-    body: "Open Sutradhar Zone to curate this topic.",
-    href: "/sutradhar/dashboard",
-    topicId: newTopic.id as string,
-    actorId: userData.user.id,
-  });
+  if (assigneeId) {
+    await createNotification({
+      recipientId: assigneeId,
+      type: "sutradhar_invite",
+      title: `Assigned as Sutradhar of “${application.title as string}”`,
+      body: "Open Sutradhar Zone to curate this topic.",
+      href: "/sutradhar/dashboard",
+      topicId: newTopic.id as string,
+      actorId: userData.user.id,
+    });
+  }
 
   return { data: { topicId: newTopic.id as string }, error: null };
 }
