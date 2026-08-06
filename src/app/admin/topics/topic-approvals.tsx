@@ -49,14 +49,15 @@ export default function TopicApprovals({
 
   function handleApprove(app: Application) {
     const sutradharId =
-      assignment[app.id] || defaultSutradharId(app);
-    if (!sutradharId) {
-      alert("Select a Sutradhar to assign before approving.");
-      return;
-    }
+      assignment[app.id] !== undefined
+        ? assignment[app.id]
+        : "";
 
     startTransition(async () => {
-      const result = await approveTopicApplication(app.id, sutradharId);
+      const result = await approveTopicApplication(
+        app.id,
+        sutradharId || null
+      );
       if (result.error) alert(result.error);
       else window.location.reload();
     });
@@ -84,7 +85,8 @@ export default function TopicApprovals({
     <div className="mt-8 space-y-0">
       {applications.map((app) => {
         const suggestedId = defaultSutradharId(app);
-        const selected = assignment[app.id] ?? suggestedId;
+        const selected =
+          assignment[app.id] !== undefined ? assignment[app.id] : "";
         const suggestedName =
           app.requested?.name ||
           (app.wants_to_be_sutradhar ? app.profiles?.name : null);
@@ -128,7 +130,7 @@ export default function TopicApprovals({
 
               <div className="flex w-full flex-col gap-2 lg:w-72 shrink-0">
                 <label className="text-[10px] font-medium uppercase tracking-[0.18em] text-warm-grey">
-                  Assign Sutradhar
+                  Assign Sutradhar (optional)
                 </label>
                 <select
                   value={selected}
@@ -141,7 +143,7 @@ export default function TopicApprovals({
                   disabled={isPending}
                   className="h-9 border border-charcoal/20 bg-transparent px-2 text-sm focus:border-teal focus:outline-none"
                 >
-                  <option value="">Select Sutradhar…</option>
+                  <option value="">Leave unassigned — invite later</option>
                   {candidates.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name || c.email}
@@ -156,7 +158,7 @@ export default function TopicApprovals({
                   <button
                     type="button"
                     onClick={() => handleApprove(app)}
-                    disabled={isPending || !selected}
+                    disabled={isPending}
                     className="h-8 flex-1 cursor-pointer bg-teal px-3 text-xs font-medium uppercase tracking-[0.2em] text-alabaster transition-colors duration-300 hover:bg-charcoal disabled:opacity-50"
                   >
                     Approve

@@ -74,6 +74,9 @@ export default async function AdminDashboard() {
             ? ` (${stats.pendingTopicApps})`
             : ""}
         </Link>
+        <Link href="/admin/activity" className="text-teal hover:text-charcoal">
+          Activity log
+        </Link>
         <Link href="/admin/moderation" className="text-teal hover:text-charcoal">
           Full moderation log
         </Link>
